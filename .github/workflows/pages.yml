@@ -45,6 +45,16 @@ jobs:
         run: python -m pytest -q
       - name: Build static data from JPL APIs
         run: python scripts/build_site_data.py --output-dir web --cache-dir .cache/jpl
+      - name: Set up Node for mobile browser smoke test
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright
+        run: npm install --no-save playwright
+      - name: Install Chromium for mobile viewport test
+        run: npx playwright install --with-deps chromium
+      - name: Test site at a phone-sized viewport
+        run: node tests/mobile_smoke.mjs
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
