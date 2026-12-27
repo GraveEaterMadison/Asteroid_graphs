@@ -50,7 +50,7 @@ def select_features(df: pd.DataFrame, target_column: str) -> tuple[pd.DataFrame,
     return features, target
 
 
-def train_model(df: pd.DataFrame, target_column: str, *, save_path: Path | str = "model_pipeline.pkl"):
+def train_model(df: pd.DataFrame, target_column: str, *, save_path: Path | str | None = None):
     X, y = select_features(df, target_column)
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
     pipeline = Pipeline([("scaler", StandardScaler()), ("regressor", LinearRegression())])
@@ -69,7 +69,8 @@ def train_model(df: pd.DataFrame, target_column: str, *, save_path: Path | str =
         "features": list(X.columns),
         "target": target_column,
     }
-    joblib.dump(pipeline, save_path)
+    if save_path is not None:
+        joblib.dump(pipeline, save_path)
     logger.info("Cross-validated R²: %.4f ± %.4f; test R²: %.4f; test RMSE: %.4f", metrics["cv_r2_mean"], metrics["cv_r2_std"], metrics["test_r2"], metrics["test_rmse"])
     return pipeline, metrics
 
@@ -83,7 +84,7 @@ def main() -> None:
     args = parser.parse_args()
     df = data_analysis.load_data(args.data_type)
     target = args.target or ("distance_lunar" if args.data_type == "asteroids" else "distance_light_years")
-    _, metrics = train_model(df, target, save_path=args.save or "model_pipeline.pkl")
+    _, metrics = train_model(df, target, save_path=args.save)
     print(f"Model pipeline fitted. Features: {', '.join(metrics['features'])}")
     print(f"Cross-validated R²: {metrics['cv_r2_mean']:.4f} ± {metrics['cv_r2_std']:.4f}")
     print(f"Test R²: {metrics['test_r2']:.4f}; test RMSE: {metrics['test_rmse']:.4f}")
