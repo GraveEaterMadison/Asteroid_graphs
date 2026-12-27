@@ -83,6 +83,115 @@ def _display_approach(record):
         "absolute_magnitude": _number(record.get("h")),
     }
 
+def tdb_to_utc(value: str) -> str:
+    """Convert a JPL CAD calendar timestamp (TDB) to an ISO UTC instant.
+
+    Astropy uses the standard TDB/TT relation and its bundled leap-second
+    table. Future leap seconds are unknowable; JPL likewise uses the latest
+    known leap-second correction for future epochs.
+    """
+    from astropy.time import Time
+    text = str(value).strip()
+    parsed = None
+    for pattern in ("%Y-%b-%d %H:%M:%S.%f", "%Y-%b-%d %H:%M:%S",
+                    "%Y-%b-%d %H:%M", "%Y-%b-%d"):
+        try:
+            parsed = datetime.strptime(text, pattern)
+            break
+        except ValueError:
+            continue
+    if parsed is None:
+        raise ValueError("Unsupported JPL CAD TDB date: " + text)
+    return Time(parsed, scale="tdb").utc.isot + "Z"
+
+
+def estimated_diameter_range_km(absolute_magnitude):
+    """Return a conservative H-based diameter range for albedo 0.05–0.25."""
+    h = _number(absolute_magnitude)
+    if h is None:
+        return None
+    # D(km) = 1329 / sqrt(p) * 10**(-H/5); lower D uses higher albedo.
+    return {
+        "min": 1329.0 / (0.25 ** 0.5) * 10 ** (-h / 5.0),
+        "max": 1329.0 / (0.05 ** 0.5) * 10 ** (-h / 5.0),
+        "albedo_min": 0.05,
+        "albedo_max": 0.25,
+        "method": "absolute magnitude H; assumed geometric albedo 0.05–0.25",
+    }
+
+
+def sentry_plain_language(payload):
+    """Summarize Sentry status without turning absence into a safety claim."""
+    if payload.get("error") == "specified object removed" and payload.get("removed"):
+        return {
+            "status": "removed",
+            "label": "Removed from Sentry monitoring",
+            "detail": "JPL removed Apophis from the Sentry impact-risk table on "
+                      + str(payload["removed"]) + ". This is not an active Sentry risk entry.",
+        }
+    entries = payload.get("data")
+    if isinstance(entries, list) and entries:
+        return {
+            "status": "listed",
+            "label": "Listed in Sentry",
+            "detail": "JPL currently lists one or more impact-monitoring solutions. "
+                      "See the official Sentry record for probabilities and dates.",
+        }
+    if isinstance(entries, list):
+        return {
+            "status": "no_solutions",
+            "label": "No current impact solutions listed",
+            "detail": "JPL returned no current Sentry impact solutions for this object. "
+                      "This describes the current database result, not a guarantee about all objects.",
+        }
+    return {
+        "status": "unavailable",
+        "label": "Sentry status unavailable",
+        "detail": "The returned Sentry response did not contain a recognized status.",
+    }
+
+
+CITY_SITES = [
+    {"id": "kolkata", "name": "Kolkata", "latitude": 22.5726, "longitude": 88.3639,
+     "timezone": "Asia/Kolkata", "altitude_m": 9},
+    {"id": "delhi", "name": "Delhi", "latitude": 28.6139, "longitude": 77.2090,
+     "timezone": "Asia/Kolkata", "altitude_m": 216},
+    {"id": "mumbai", "name": "Mumbai", "latitude": 19.0760, "longitude": 72.8777,
+     "timezone": "Asia/Kolkata", "altitude_m": 14},
+    {"id": "london", "name": "London", "latitude": 51.5072, "longitude": -0.1276,
+     "timezone": "Europe/London", "altitude_m": 11},
+    {"id": "new-york", "name": "New York", "latitude": 40.7128, "longitude": -74.0060,
+     "timezone": "America/New_York", "altitude_m": 10},
+    {"id": "tokyo", "name": "Tokyo", "latitude": 35.6762, "longitude": 139.6503,
+     "timezone": "Asia/Tokyo", "altitude_m": 40},
+    {"id": "sydney", "name": "Sydney", "latitude": -33.8688, "longitude": 151.2093,
+     "timezone": "Australia/Sydney", "altitude_m": 58},
+]
+
+
+def parse_horizons_observer(result_text):
+    """Extract one Horizons CSV observer row: azimuth, elevation and APmag."""
+    import csv
+    import io
+    if not isinstance(result_text, str) or "$$SOE" not in result_text or "$$EOE" not in result_text:
+        return {"available": False, "reason": "No observer ephemeris row returned"}
+    block = result_text.split("$$SOE", 1)[1].split("$$EOE", 1)[0].strip()
+    for row in csv.reader(io.StringIO(block), skipinitialspace=True):
+        if len(row) < 6:
+            continue
+        try:
+            return {
+                "available": True,
+                "date_utc": row[0].strip(),
+                "azimuth_deg": float(row[-3].strip()),
+                "altitude_deg": float(row[-2].strip()),
+                "apparent_magnitude": _number(row[-1].strip()),
+            }
+        except (ValueError, IndexError):
+            continue
+    return {"available": False, "reason": "Horizons observer row could not be parsed"}
+
+
 def build_data(cache_dir: Path, *, now=None):
     """Fetch CAD, Sentry, SBDB and Horizons serially, using cached responses."""
     now = now or utc_now()
@@ -94,6 +203,13 @@ def build_data(cache_dir: Path, *, now=None):
     }, cache_dir, now=now)
     sources["cad_upcoming"] = {"url": CAD_URL, "fetched_at": fetched}
     next_approaches = [_display_approach(row) for row in cad_records(cad)]
+
+    birthday_cad, fetched = fetch_cached_json(CAD_URL, {
+        "body": "Earth", "kind": "a", "date-min": today, "date-max": "+1825",
+        "sort": "date", "limit": 1000, "fullname": "true", "diameter": "true"
+    }, cache_dir, now=now)
+    sources["cad_birthday_window"] = {"url": CAD_URL, "fetched_at": fetched}
+    birthday_approaches = [_display_approach(row) for row in cad_records(birthday_cad)]
 
     apophis_cad, fetched = fetch_cached_json(CAD_URL, {
         "des": "99942", "body": "Earth", "date-min": "2029-04-12",
@@ -107,6 +223,7 @@ def build_data(cache_dir: Path, *, now=None):
     if apophis_record is None:
         raise ValueError("JPL CAD did not return Apophis's 2029 Earth close approach")
     apophis_approach = _display_approach(apophis_record)
+    apophis_approach["date_utc"] = tdb_to_utc(apophis_approach["date_tdb"])
 
     sentry, fetched = fetch_cached_json(SENTRY_URL, {"des": "99942"}, cache_dir, now=now, allow_removed=True)
     sources["sentry"] = {"url": SENTRY_URL, "fetched_at": fetched}
@@ -124,21 +241,53 @@ def build_data(cache_dir: Path, *, now=None):
     sources["horizons"] = {"url": HORIZONS_URL, "fetched_at": fetched}
     if not horizons.get("result"):
         raise ValueError("JPL Horizons returned no Apophis vector ephemeris")
+
+    city_views = []
+    for city in CITY_SITES:
+        observer_params = {
+            "format": "json", "COMMAND": "'99942'", "OBJ_DATA": "NO",
+            "MAKE_EPHEM": "YES", "EPHEM_TYPE": "OBSERVER", "CENTER": "coord",
+            "COORD_TYPE": "GEODETIC",
+            "SITE_COORD": f'{city["longitude"]},{city["latitude"]},{city["altitude_m"] / 1000}',
+            "TLIST": f"'{apophis_approach['date_utc'].replace('T', ' ').replace('Z', '')}'",
+            "TLIST_TYPE": "CAL", "TIME_TYPE": "UT", "QUANTITIES": "'4,20,23'",
+            "ANG_FORMAT": "DEG", "CSV_FORMAT": "YES", "TIME_DIGITS": "SECONDS"
+        }
+        observer, fetched = fetch_cached_json(HORIZONS_URL, observer_params, cache_dir, now=now)
+        sources[f"horizons_{city['id']}"] = {"url": HORIZONS_URL, "fetched_at": fetched}
+        city_views.append({
+            **city,
+            **parse_horizons_observer(observer.get("result", "")),
+        })
+
     return {
-        "schema_version": 1, "generated_at": now.isoformat(), "sources": sources,
+        "schema_version": 2, "generated_at": now.isoformat(), "sources": sources,
         "apophis": {
             "designation": "99942", "name": "99942 Apophis",
-            "approach": apophis_approach, "sentry": sentry, "sbdb": sbdb,
-            "horizons_vectors": horizons.get("result")
+            "approach": apophis_approach, "sentry": sentry,
+            "sentry_summary": sentry_plain_language(sentry), "sbdb": sbdb,
+            "horizons_vectors": horizons.get("result"),
+            "city_views": city_views,
+            "diameter_km": apophis_approach["diameter_km"],
+            "size_comparison": {
+                "reference": "Eiffel Tower height",
+                "reference_m": 330,
+                "apophis_diameter_m": (
+                    apophis_approach["diameter_km"] * 1000
+                    if apophis_approach["diameter_km"] is not None else None
+                ),
+            },
         },
         "next_approaches": next_approaches,
+        "birthday_approaches": birthday_approaches,
         "notes": {
             "cad_time_scale": "TDB",
-            "countdown_precision": "calendar date only; CAD approach time is TDB",
-            "distance_reference": "nominal CAD distance from Earth's centre"
+            "utc_conversion": "TDB converted to UTC with Astropy; future leap seconds use the latest known table",
+            "distance_reference": "nominal CAD distance from Earth's centre",
+            "diameter_estimate": "H-based estimate assuming geometric albedo 0.05–0.25",
+            "birthday_window": "upcoming five years; limited to first 1000 CAD records",
         }
     }
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=Path("web"))
