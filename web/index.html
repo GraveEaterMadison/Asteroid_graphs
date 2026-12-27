@@ -25,6 +25,7 @@
       <p class="intro">A clear, evidence-led look at Apophis in 2029 and the asteroids passing near Earth.</p>
       <div class="hero-note"><span class="orbit-icon" aria-hidden="true">◎</span><p>“Close” in space is not the same as “about to hit”. We show the measurements and where they come from.</p></div>
     </section>
+
     <section class="apophis-section" aria-labelledby="apophis-title">
       <div class="section-heading"><p class="eyebrow">THE BIG DATE</p><h2 id="apophis-title">Meet Apophis</h2></div>
       <p class="section-copy">A well-known near-Earth asteroid making a remarkably close, safely predicted flyby in April 2029.</p>
@@ -40,19 +41,80 @@
           <p class="metric-detail" id="apophis-distance-detail">Nominal JPL close-approach distance</p>
         </article>
       </div>
-      <p class="precision-note">Countdown is shown in calendar days because JPL's close-approach time is reported in TDB. Distance is the nominal value in JPL's close-approach table, not a live measurement.</p>
+      <p class="precision-note">The event instant is converted from JPL's TDB time scale to UTC, then displayed in your device's local time zone. Future leap seconds are not predictable; JPL uses the latest known correction.</p>
+      <div class="share-row">
+        <button id="share-card" class="primary-button" type="button">Share Apophis card</button>
+        <span id="share-status" class="muted" role="status" aria-live="polite">A small, shareable image—no account or tracking.</span>
+      </div>
     </section>
+
+    <section class="city-section" aria-labelledby="city-title">
+      <div class="section-heading"><p class="eyebrow">LOOK UP FROM YOUR CITY</p><h2 id="city-title">Where will Apophis be?</h2></div>
+      <p class="section-copy">Choose a supported city to see JPL Horizons' topocentric sky position at closest approach. This is a prediction for that instant, not a guarantee of visibility.</p>
+      <label class="field-label" for="city-select">City</label>
+      <select id="city-select">
+        <option value="kolkata">Kolkata</option><option value="delhi">Delhi</option>
+        <option value="mumbai">Mumbai</option><option value="london">London</option>
+        <option value="new-york">New York</option><option value="tokyo">Tokyo</option>
+        <option value="sydney">Sydney</option>
+      </select>
+      <div class="sky-grid">
+        <article class="metric-card">
+          <p class="metric-label">LOCAL TIME OF CLOSEST APPROACH</p>
+          <p class="metric-value small-value" id="city-local-time">—</p>
+          <p class="metric-detail" id="city-timezone">—</p>
+        </article>
+        <article class="metric-card">
+          <p class="metric-label">DIRECTION · ALTITUDE ABOVE HORIZON</p>
+          <p class="metric-value small-value" id="city-direction">—</p>
+          <p class="metric-detail" id="city-altitude">Waiting for Horizons data</p>
+        </article>
+      </div>
+      <p class="precision-note" id="city-visibility-note">A negative altitude means Apophis is below the horizon at the closest-approach instant.</p>
+    </section>
+
+    <section class="birthday-section" aria-labelledby="birthday-title">
+      <div class="section-heading"><p class="eyebrow">A PERSONAL SKY CONNECTION</p><h2 id="birthday-title">An asteroid around your birthday</h2></div>
+      <p class="section-copy">Enter your birthday. We'll find the closest Earth flyby near that calendar date in the next five years of the preloaded JPL dataset. Your birth year is not sent anywhere.</p>
+      <div class="birthday-controls">
+        <label class="field-label" for="birthday-date">Your birthday</label>
+        <input id="birthday-date" type="date">
+        <button id="birthday-search" class="secondary-button" type="button">Find my birthday flyby</button>
+      </div>
+      <p id="birthday-result" class="result-panel" role="status" aria-live="polite">Your date stays in this browser.</p>
+    </section>
+
+    <section class="size-section" aria-labelledby="size-title">
+      <div class="section-heading"><p class="eyebrow">PUT THE SIZE IN CONTEXT</p><h2 id="size-title">How big is Apophis?</h2></div>
+      <div class="metric-card size-card">
+        <p class="metric-value" id="apophis-size">—</p>
+        <p class="metric-detail" id="size-comparison">Loading JPL physical data</p>
+      </div>
+      <p class="precision-note">Comparisons are scale illustrations, not exact shapes. If a measured diameter is unavailable, the site labels the estimate and shows the range derived from absolute magnitude H, assuming albedo 0.05–0.25.</p>
+    </section>
+
+    <section class="risk-section" aria-labelledby="risk-title">
+      <div class="section-heading"><p class="eyebrow">WHAT THE RISK DATABASE SAYS</p><h2 id="risk-title">Apophis and Sentry</h2></div>
+      <article class="metric-card risk-card">
+        <p class="metric-label">JPL SENTRY STATUS</p>
+        <p class="metric-value small-value" id="sentry-label">—</p>
+        <p class="metric-detail" id="sentry-detail">Waiting for official JPL status</p>
+      </article>
+      <p class="precision-note">Sentry tracks objects with computed potential Earth impacts. Removal from its table means the object is no longer an active entry there; it is not a statement that every asteroid is risk-free.</p>
+    </section>
+
     <section class="approaches-section" aria-labelledby="approaches-title">
       <div class="section-heading"><p class="eyebrow">WHAT'S COMING UP</p><h2 id="approaches-title">The next 10 close approaches</h2></div>
       <p class="section-copy">Upcoming Earth encounters in JPL's close-approach database, ordered by date. Distances are from Earth's centre.</p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th scope="col">Asteroid</th><th scope="col">Date (TDB)</th><th scope="col">Distance</th><th scope="col">Size</th></tr></thead>
+          <thead><tr><th scope="col">Asteroid</th><th scope="col">Local date</th><th scope="col">Distance</th><th scope="col">Size</th></tr></thead>
           <tbody id="approach-rows"><tr><td colspan="4" class="empty-state">Loading the latest verified data…</td></tr></tbody>
         </table>
       </div>
-      <p class="table-footnote">The list is limited to the next 10 records returned by JPL CAD. An unknown size is shown as “not reported”, never estimated.</p>
+      <p class="table-footnote">When JPL has no measured diameter, size is estimated from absolute magnitude H using an assumed albedo range of 0.05–0.25. Estimates are marked clearly.</p>
     </section>
+
     <section class="plain-language" aria-labelledby="plain-title">
       <p class="eyebrow">A QUICK REALITY CHECK</p>
       <h2 id="plain-title">What does “near Earth” mean?</h2>
