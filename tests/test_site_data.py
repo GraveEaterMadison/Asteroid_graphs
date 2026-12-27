@@ -53,7 +53,7 @@ def test_tdb_to_utc_rejects_unknown_format():
 
 
 def test_horizons_observer_csv_parser():
-    text = "header\\n$$SOE\\n2029-Apr-13 21:46, 123.4, -12.3, 245.6, 34.5, 12.7\\n$$EOE\\nfooter"
+    text = "header\n$$SOE\n2029-Apr-13 21:46, 123.4, -12.3, 245.6, 34.5, 12.7\n$$EOE\nfooter"
     parsed = site_data.parse_horizons_observer(text)
     assert parsed["available"] is True
     assert parsed["azimuth_deg"] == pytest.approx(245.6)
@@ -83,21 +83,21 @@ def test_build_data_fetches_sources_serially(monkeypatch, tmp_path):
         "0.011", "12.0", None, "25.0", "2026 AB"]]}
     apophis = {"fields": fields, "data": [["99942", "2462240.407091595", "2029-Apr-13 21:46", "0.000254",
         "0.000253", "0.000255", "7.42", "0.34", "19.7", "99942 Apophis"]]}
-    observer = {"result": "$$SOE\\n2029-Apr-13 21:46, 123.4, -12.3, 245.6, 34.5, 12.7\\n$$EOE"}
+    observer = {"result": "$$SOE\n2029-Apr-13 21:46, 123.4, -12.3, 245.6, 34.5, 12.7\n$$EOE"}
     payloads = {
         "upcoming": general, "birthday": general, "apophis": apophis,
         "sentry": {"signature": {"version": "2.0"}, "error": "specified object removed",
                    "removed": "2021-02-21 08:22:28"},
         "sbdb": {"object": {"fullname": "99942 Apophis"}},
-        "vectors": {"result": "$$SOE\\nvector data\\n$$EOE"},
+        "vectors": {"result": "$$SOE\nvector data\n$$EOE"},
     }
 
     def fake_fetch(url, params, cache_dir, *, now=None, allow_removed=False):
         calls.append((url, params.copy()))
         if url == site_data.CAD_URL:
-            if params["limit"] == 10:
+            if params.get("limit") == 10:
                 key = "upcoming"
-            elif params["limit"] == 1000:
+            elif params.get("limit") == 1000:
                 key = "birthday"
             else:
                 key = "apophis"
@@ -125,7 +125,7 @@ def test_build_data_fetches_sources_serially(monkeypatch, tmp_path):
     assert result["apophis"]["city_views"][0]["altitude_deg"] == pytest.approx(34.5)
     assert len(result["birthday_approaches"]) == 1
     assert result["next_approaches"][0]["diameter_estimate_km"] is not None
-    assert result["apophis"]["horizons_vectors"] == "$$SOE\\nvector data\\n$$EOE"
+    assert result["apophis"]["horizons_vectors"] == "$$SOE\nvector data\n$$EOE"
     assert set(result["sources"]) >= {
         "cad_upcoming", "cad_birthday_window", "cad_apophis", "sentry", "sbdb", "horizons"
     }
