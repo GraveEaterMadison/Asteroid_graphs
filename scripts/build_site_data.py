@@ -73,6 +73,7 @@ def _display_approach(record):
         "designation": record.get("des"),
         "name": (record.get("fullname") or record.get("des") or "Unnamed object").strip(),
         "date_tdb": record.get("cd"),
+        "jd_tdb": _number(record.get("jd")),
         "distance_au": distance_au,
         "distance_km": distance_au * AU_KM if distance_au is not None else None,
         "distance_lunar": distance_au * AU_LD if distance_au is not None else None,
@@ -84,14 +85,37 @@ def _display_approach(record):
         "diameter_estimate_km": estimated_diameter_range_km(record.get("h")),
     }
 
+def _tdb_minus_utc_seconds(jd: float) -> float:
+    """Approximate TDB−UTC using the latest known leap-second offset."""
+    import math
+    mean_anomaly = math.radians((357.53 + 0.9856003 * (jd - 2451545.0)) % 360.0)
+    tdb_minus_tt = 0.001657 * math.sin(mean_anomaly) + 0.000022 * math.sin(2 * mean_anomaly)
+    # TAI−UTC is currently 37 s. Future leap seconds are unknowable;
+    # JPL also holds the latest known correction constant for future epochs.
+    return 32.184 + 37.0 + tdb_minus_tt
+
+
+def _utc_iso_from_tdb(parsed: datetime, jd: float) -> str:
+    utc = parsed - timedelta(seconds=_tdb_minus_utc_seconds(jd))
+    return utc.isoformat(timespec="milliseconds") + "Z"
+
+
+def tdb_jd_to_utc(jd_value) -> str:
+    """Convert JPL CAD's precise Julian Date (TDB) to an ISO UTC instant."""
+    jd = _number(jd_value)
+    if jd is None:
+        raise ValueError("JPL CAD Julian Date is missing or invalid")
+    epoch = datetime(2000, 1, 1, 12, 0, 0)
+    tdb_datetime = epoch + timedelta(days=jd - 2451545.0)
+    return _utc_iso_from_tdb(tdb_datetime, jd)
+
+
 def tdb_to_utc(value: str) -> str:
     """Convert a JPL CAD calendar timestamp (TDB) to an ISO UTC instant.
 
-    Astropy uses the standard TDB/TT relation and its bundled leap-second
-    table. Future leap seconds are unknowable; JPL likewise uses the latest
-    known leap-second correction for future epochs.
+    The minute-resolution calendar field is retained as a fallback only;
+    prefer the more precise CAD Julian Date whenever it is available.
     """
-    import math
     text = str(value).strip()
     parsed = None
     for pattern in ("%Y-%b-%d %H:%M:%S.%f", "%Y-%b-%d %H:%M:%S",
@@ -103,17 +127,8 @@ def tdb_to_utc(value: str) -> str:
             continue
     if parsed is None:
         raise ValueError("Unsupported JPL CAD TDB date: " + text)
-    # JPL's future UTC conversion uses the latest known TAI-UTC value.
-    # 37 s is the current published TAI-UTC offset; future leap seconds
-    # cannot be known in advance. TDB-TT's dominant periodic term is
-    # accurate to substantially better than a millisecond here.
-    epoch = datetime(2000, 1, 1, 12, 0, 0)
-    jd = 2451545.0 + (parsed - epoch).total_seconds() / 86400.0
-    mean_anomaly = math.radians((357.53 + 0.9856003 * (jd - 2451545.0)) % 360.0)
-    tdb_minus_tt = 0.001657 * math.sin(mean_anomaly) + 0.000022 * math.sin(2 * mean_anomaly)
-    tdb_minus_utc = 32.184 + 37.0 + tdb_minus_tt
-    utc = parsed - timedelta(seconds=tdb_minus_utc)
-    return utc.isoformat(timespec="milliseconds") + "Z"
+    jd = 2451545.0 + (parsed - datetime(2000, 1, 1, 12, 0, 0)).total_seconds() / 86400.0
+    return _utc_iso_from_tdb(parsed, jd)
 
 
 def estimated_diameter_range_km(absolute_magnitude):
@@ -215,7 +230,9 @@ def build_data(cache_dir: Path, *, now=None):
     sources["cad_upcoming"] = {"url": CAD_URL, "fetched_at": fetched}
     next_approaches = [_display_approach(row) for row in cad_records(cad)]
     for approach in next_approaches:
-        if approach["date_tdb"]:
+        if approach["jd_tdb"] is not None:
+            approach["date_utc"] = tdb_jd_to_utc(approach["jd_tdb"])
+        elif approach["date_tdb"]:
             approach["date_utc"] = tdb_to_utc(approach["date_tdb"])
 
     birthday_cad, fetched = fetch_cached_json(CAD_URL, {
@@ -240,7 +257,11 @@ def build_data(cache_dir: Path, *, now=None):
     if apophis_record is None:
         raise ValueError("JPL CAD did not return Apophis's 2029 Earth close approach")
     apophis_approach = _display_approach(apophis_record)
-    apophis_approach["date_utc"] = tdb_to_utc(apophis_approach["date_tdb"])
+    apophis_approach["date_utc"] = (
+        tdb_jd_to_utc(apophis_approach["jd_tdb"])
+        if apophis_approach["jd_tdb"] is not None
+        else tdb_to_utc(apophis_approach["date_tdb"])
+    )
 
     sentry, fetched = fetch_cached_json(SENTRY_URL, {"des": "99942"}, cache_dir, now=now, allow_removed=True)
     sources["sentry"] = {"url": SENTRY_URL, "fetched_at": fetched}
