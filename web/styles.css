@@ -68,3 +68,73 @@ td:not(:first-child) { white-space: nowrap; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+
+.city-section, .birthday-section, .size-section, .risk-section {
+  padding: 2.6rem 0;
+  border-top: 1px solid var(--line);
+}
+.field-label {
+  display: block;
+  margin: .9rem 0 .4rem;
+  color: var(--muted);
+  font-size: .78rem;
+  font-weight: 700;
+}
+select, input[type="date"] {
+  width: min(100%, 28rem);
+  min-height: 2.9rem;
+  padding: .65rem .8rem;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  color: var(--text);
+  background: var(--panel-2);
+  font: inherit;
+}
+select:focus-visible, input:focus-visible, button:focus-visible {
+  outline: 3px solid var(--warm);
+  outline-offset: 3px;
+}
+.sky-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: .85rem;
+  margin-top: 1rem;
+}
+.small-value { font-size: clamp(1.45rem, 6vw, 2.15rem); }
+.birthday-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .8rem;
+}
+.birthday-controls .field-label { flex-basis: 100%; margin-bottom: -.55rem; }
+.primary-button, .secondary-button {
+  min-height: 2.9rem;
+  padding: .7rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: .55rem;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.primary-button { color: #07111f; background: var(--accent); }
+.secondary-button { color: var(--text); background: var(--panel-2); }
+.primary-button:hover { background: #c4fff2; }
+.secondary-button:hover { border-color: var(--warm); }
+.share-row { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; margin-top: 1rem; }
+.muted { color: var(--muted); font-size: .8rem; }
+.result-panel {
+  min-height: 3.2rem;
+  margin: 1rem 0 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: .7rem;
+  background: var(--panel);
+  color: var(--muted);
+}
+.size-card { margin-top: 1rem; }
+.risk-card { border-left: 3px solid var(--accent); }
+@media (min-width: 650px) {
+  .sky-grid { grid-template-columns: 1fr 1fr; }
+}
