@@ -81,6 +81,7 @@ def _display_approach(record):
         "relative_velocity_km_s": _number(record.get("v_rel")),
         "diameter_km": _number(record.get("diameter")),
         "absolute_magnitude": _number(record.get("h")),
+        "diameter_estimate_km": estimated_diameter_range_km(record.get("h")),
     }
 
 def tdb_to_utc(value: str) -> str:
