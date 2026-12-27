@@ -145,12 +145,15 @@ def load_data(data_type: str, page_limit: int | None = None) -> pd.DataFrame:
 
 
 def scatter_plot(df: pd.DataFrame, x_column: str, y_column: str, *, title: str | None = None, ax=None):
-    """Draw one consistent scatter plot and label at most ten notable points."""
+    """Draw one consistent scatter plot and label ten nearest asteroid approaches."""
     if x_column not in df or y_column not in df:
         raise ValueError("Requested plot columns are missing")
     ax = ax or plt.subplots(figsize=(11, 7))[1]
     ax.scatter(df[x_column], df[y_column], alpha=0.7)
-    notable = df.nlargest(min(10, len(df)), y_column) if len(df) else df
+    if y_column == "distance_lunar":
+        notable = df.nsmallest(min(10, len(df)), y_column)
+    else:
+        notable = df.nlargest(min(10, len(df)), y_column) if len(df) else df
     for _, row in notable.iterrows():
         label = str(row.get("name", ""))
         ax.annotate(label, (row[x_column], row[y_column]), fontsize=7, alpha=0.8)
