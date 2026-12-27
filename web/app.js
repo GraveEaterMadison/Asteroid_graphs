@@ -36,8 +36,10 @@ function renderApophis(approach) {
   if (!match) throw new Error("Apophis approach date is unavailable");
   const month = new Date(match[2] + " 1, 2000").getMonth();
   if (!Number.isInteger(month)) throw new Error("Could not parse Apophis approach date");
-  const target = Date.UTC(Number(match[1]), month, Number(match[3]));
-  const days = Math.ceil((target - Date.now()) / 86400000);
+  const target = new Date(Number(match[1]), month, Number(match[3]));
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = Math.round((target.getTime() - today.getTime()) / 86400000);
   document.getElementById("countdown").textContent =
     days > 1 ? formatNumber(days) + " days" : days === 1 ? "1 day" : days === 0 ? "Today" : "Passed";
   document.getElementById("approach-date").textContent =
