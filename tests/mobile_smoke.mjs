@@ -29,7 +29,7 @@ async function main() {
   const address = server.address();
   const browser = await chromium.launch({ headless: true });
   try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, timezoneId: "Asia/Kolkata" });
     await page.goto("http://127.0.0.1:" + address.port + "/", { waitUntil: "networkidle" });
     await page.waitForFunction(() => {
       const value = document.querySelector("#countdown")?.textContent || "";
@@ -43,7 +43,12 @@ async function main() {
       columns: getComputedStyle(document.querySelector(".feature-grid")).gridTemplateColumns,
       distance: document.querySelector("#apophis-distance").textContent,
       rows: document.querySelectorAll("#approach-rows tr").length,
-      footerVisible: Boolean(document.querySelector("#data-updated")?.textContent)
+      footerVisible: Boolean(document.querySelector("#data-updated")?.textContent),
+      localApproachDate: document.querySelector("#approach-date")?.textContent || "",
+      citySelector: Boolean(document.querySelector("#city-select")),
+      birthdayControl: Boolean(document.querySelector("#birthday-date")),
+      sentryLabel: document.querySelector("#sentry-label")?.textContent || "",
+      size: document.querySelector("#apophis-size")?.textContent || ""
     }));
     assert.equal(result.viewportWidth, 390);
     assert.ok(result.documentWidth <= result.viewportWidth, "page must not overflow horizontally on a phone");
@@ -51,6 +56,11 @@ async function main() {
     assert.notEqual(result.distance, "—", "Apophis distance should load from generated JPL data");
     assert.ok(result.rows > 0, "upcoming approach rows should render");
     assert.ok(result.footerVisible, "source/update footer should render");
+    assert.match(result.localApproachDate, /Apr 14, 2029/, "India local date must roll over to 14 April 2029");
+    assert.ok(result.citySelector, "city selector should render");
+    assert.ok(result.birthdayControl, "birthday lookup should render");
+    assert.notEqual(result.sentryLabel, "—", "plain-language Sentry status should render");
+    assert.notEqual(result.size, "—", "Apophis size comparison should render");
     console.log("Mobile viewport smoke test passed:", JSON.stringify(result));
   } finally {
     await browser.close();
