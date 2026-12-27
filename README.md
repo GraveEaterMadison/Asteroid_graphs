@@ -10,7 +10,7 @@ Python 3.12 or newer is recommended.
 git clone https://github.com/GraveEaterMadison/Asteroid_graphs.git
 cd Asteroid_graphs
 python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
