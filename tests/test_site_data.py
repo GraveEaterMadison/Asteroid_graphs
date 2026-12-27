@@ -60,3 +60,29 @@ def test_cache_reuses_fresh_response(monkeypatch, tmp_path):
     payload, fetched_at = site_data.fetch_cached_json(site_data.CAD_URL, {"x": "1"}, tmp_path, now=now)
     assert payload == {"ok": True}
     assert fetched_at == now.isoformat()
+
+
+def test_sentry_removed_object_is_preserved_as_official_status(monkeypatch, tmp_path):
+    now = datetime(2026, 12, 28, tzinfo=timezone.utc)
+    payload = {
+        "signature": {"version": "2.0"},
+        "error": "specified object removed",
+        "removed": "2021-02-21 08:22:28",
+    }
+    seen = {}
+    class Response:
+        def raise_for_status(self):
+            pass
+        def json(self):
+            return payload
+    def fake_get(url, *, params, headers, timeout):
+        seen.update(url=url, params=params, headers=headers, timeout=timeout)
+        return Response()
+    monkeypatch.setattr(site_data.requests, "get", fake_get)
+    result, fetched = site_data.fetch_cached_json(
+        site_data.SENTRY_URL, {"des": "99942"}, tmp_path, now=now, allow_removed=True
+    )
+    assert result == payload
+    assert result["removed"] == "2021-02-21 08:22:28"
+    assert "GraveEaterMadison/Asteroid_graphs" in seen["headers"]["User-Agent"]
+    assert seen["timeout"] == site_data.TIMEOUT_SECONDS
