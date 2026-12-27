@@ -38,6 +38,15 @@ def test_tdb_to_utc_crosses_midnight_for_india_local_time():
     assert india.hour == 3
 
 
+def test_precise_cad_julian_date_to_utc():
+    utc = site_data.tdb_jd_to_utc("2462240.407091595")
+    assert utc == "2029-04-13T21:45:03.528Z"
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    instant = datetime.fromisoformat(utc.replace("Z", "+00:00"))
+    assert instant.astimezone(ZoneInfo("Asia/Kolkata")).date().isoformat() == "2029-04-14"
+
+
 def test_tdb_to_utc_rejects_unknown_format():
     with pytest.raises(ValueError):
         site_data.tdb_to_utc("not a JPL date")
@@ -69,10 +78,10 @@ def test_cad_records_reject_missing_arrays():
 def test_build_data_fetches_sources_serially(monkeypatch, tmp_path):
     calls = []
     now = datetime(2026, 12, 28, tzinfo=timezone.utc)
-    fields = ["des", "cd", "dist", "dist_min", "dist_max", "v_rel", "diameter", "h", "fullname"]
-    general = {"fields": fields, "data": [["2026 AB", "2027-Jan-02 00:00", "0.01", "0.009",
+    fields = ["des", "jd", "cd", "dist", "dist_min", "dist_max", "v_rel", "diameter", "h", "fullname"]
+    general = {"fields": fields, "data": [["2026 AB", None, "2027-Jan-02 00:00", "0.01", "0.009",
         "0.011", "12.0", None, "25.0", "2026 AB"]]}
-    apophis = {"fields": fields, "data": [["99942", "2029-Apr-13 21:46", "0.000254",
+    apophis = {"fields": fields, "data": [["99942", "2462240.407091595", "2029-Apr-13 21:46", "0.000254",
         "0.000253", "0.000255", "7.42", "0.34", "19.7", "99942 Apophis"]]}
     observer = {"result": "$$SOE\\n2029-Apr-13 21:46, 123.4, -12.3, 245.6, 34.5, 12.7\\n$$EOE"}
     payloads = {
@@ -110,7 +119,7 @@ def test_build_data_fetches_sources_serially(monkeypatch, tmp_path):
         site_data.SENTRY_URL, site_data.SBDB_URL, site_data.HORIZONS_URL,
     ]
     assert len(calls) == 6 + len(site_data.CITY_SITES)
-    assert result["apophis"]["approach"]["date_utc"].startswith("2029-04-13T21:44:")
+    assert result["apophis"]["approach"]["date_utc"] == "2029-04-13T21:45:03.528Z"
     assert result["apophis"]["sentry_summary"]["status"] == "removed"
     assert len(result["apophis"]["city_views"]) == len(site_data.CITY_SITES)
     assert result["apophis"]["city_views"][0]["altitude_deg"] == pytest.approx(34.5)
