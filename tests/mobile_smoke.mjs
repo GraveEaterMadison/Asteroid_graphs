@@ -1,0 +1,64 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const http = require("node:http");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const root = path.resolve("web");
+const mime = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8"
+};
+
+async function main() {
+  const server = http.createServer((req, res) => {
+    const pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+    const relative = pathname === "/" ? "index.html" : pathname.slice(1);
+    const file = path.resolve(root, relative);
+    if (!file.startsWith(root + path.sep) || !fs.existsSync(file)) {
+      res.writeHead(404).end("Not found");
+      return;
+    }
+    res.writeHead(200, { "Content-Type": mime[path.extname(file)] || "application/octet-stream" });
+    fs.createReadStream(file).pipe(res);
+  });
+
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+    await page.goto("http://127.0.0.1:" + address.port + "/", { waitUntil: "networkidle" });
+    await page.waitForFunction(() => {
+      const value = document.querySelector("#countdown")?.textContent || "";
+      return value.trim() !== "" && value.trim() !== "—";
+    }, { timeout: 15000 });
+
+    const result = await page.evaluate(() => ({
+      title: document.title,
+      viewportWidth: window.innerWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      columns: getComputedStyle(document.querySelector(".feature-grid")).gridTemplateColumns,
+      distance: document.querySelector("#apophis-distance").textContent,
+      rows: document.querySelectorAll("#approach-rows tr").length,
+      footerVisible: Boolean(document.querySelector("#data-updated")?.textContent)
+    }));
+    assert.equal(result.viewportWidth, 390);
+    assert.ok(result.documentWidth <= result.viewportWidth, "page must not overflow horizontally on a phone");
+    assert.equal(result.columns.trim().split(/\s+/).length, 1, "metric cards should stack on a phone");
+    assert.notEqual(result.distance, "—", "Apophis distance should load from generated JPL data");
+    assert.ok(result.rows > 0, "upcoming approach rows should render");
+    assert.ok(result.footerVisible, "source/update footer should render");
+    console.log("Mobile viewport smoke test passed:", JSON.stringify(result));
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
