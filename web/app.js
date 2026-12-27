@@ -26,6 +26,7 @@ function renderApproaches(rows) {
 }
 function renderApophis(approach) {
   if (!approach) throw new Error("Apophis approach data is missing");
+  if (approach.distance_km === null || approach.distance_km === undefined) throw new Error("Apophis distance is not reported");
   const distance = Number(approach.distance_km);
   if (!Number.isFinite(distance)) throw new Error("Apophis distance is not reported");
   document.getElementById("apophis-distance").textContent = formatNumber(distance) + " km";
