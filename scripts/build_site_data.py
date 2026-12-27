@@ -214,6 +214,9 @@ def build_data(cache_dir: Path, *, now=None):
     }, cache_dir, now=now)
     sources["cad_upcoming"] = {"url": CAD_URL, "fetched_at": fetched}
     next_approaches = [_display_approach(row) for row in cad_records(cad)]
+    for approach in next_approaches:
+        if approach["date_tdb"]:
+            approach["date_utc"] = tdb_to_utc(approach["date_tdb"])
 
     birthday_cad, fetched = fetch_cached_json(CAD_URL, {
         "body": "Earth", "kind": "a", "date-min": today, "date-max": "+1825",
@@ -221,6 +224,9 @@ def build_data(cache_dir: Path, *, now=None):
     }, cache_dir, now=now)
     sources["cad_birthday_window"] = {"url": CAD_URL, "fetched_at": fetched}
     birthday_approaches = [_display_approach(row) for row in cad_records(birthday_cad)]
+    for approach in birthday_approaches:
+        if approach["date_tdb"]:
+            approach["date_utc"] = tdb_to_utc(approach["date_tdb"])
 
     apophis_cad, fetched = fetch_cached_json(CAD_URL, {
         "des": "99942", "body": "Earth", "date-min": "2029-04-12",
