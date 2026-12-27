@@ -1,69 +1,51 @@
-# Asteroid Graphs
+# Asteroid Close Watch
 
-Fetch asteroid close approaches and confirmed exoplanet data, inspect the resulting tables, create plots, and train a leakage-aware regression baseline.
+**Apophis 2029 and asteroids near you, in plain language.**
 
-## Requirements and setup
+A free, mobile-first public information site built from NASA/JPL Solar System Dynamics data. The first release focuses on Apophis's 2029 Earth flyby and the next ten close approaches in JPL's database.
+
+## Website
+
+The GitHub Pages site is deployed from the web directory by the Pages workflow. Expected address:
+
+https://graveeatermadison.github.io/Asteroid_graphs/
+
+The workflow builds a fresh static data file and uploads the site as a Pages artifact. Generated API data is not committed to Git, and the site does not make JPL API calls from visitors' browsers.
+
+## Data and update policy
+
+The Python site-data builder retrieves data from these official services:
+
+- [JPL Close-Approach Data (CAD)](https://ssd-api.jpl.nasa.gov/doc/cad.html) — upcoming Earth approaches and Apophis's 2029 distance.
+- [JPL Sentry](https://ssd-api.jpl.nasa.gov/doc/sentry.html) — official impact-risk assessment data for Apophis.
+- [JPL Small-Body Database (SBDB)](https://ssd-api.jpl.nasa.gov/doc/sbdb.html) — object and physical-parameter information.
+- [JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) — geocentric Apophis state vectors around the 2029 encounter.
+
+The GitHub Actions workflow refreshes daily at 06:17 UTC and also runs on pushes to main and manual dispatch. Requests are synchronous, cached on disk between workflow runs, and sent with a User-Agent that identifies this repository. The builder does not issue concurrent JPL requests. A failed source request fails the build instead of publishing invented or silently substituted values.
+
+Distances shown on the site are nominal CAD values from Earth's centre. CAD's close-approach date/time is in TDB; the countdown therefore uses calendar days only and does not pretend that TDB is UTC. Unknown physical values remain “not reported”.
+
+## Run locally
 
 Python 3.12 or newer is recommended.
 
-```bash
-git clone https://github.com/GraveEaterMadison/Asteroid_graphs.git
-cd Asteroid_graphs
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-## NASA API key
-
-Set `NASA_API_KEY` in your shell. If it is unset, the application uses the key in `scripts/config.yaml`, then falls back to `DEMO_KEY`. Do not commit a personal key.
-
-```bash
-export NASA_API_KEY="your-nasa-api-key"
-```
-
-Asteroids are fetched from NASA's Near Earth Object API with a configurable page limit. Exoplanets are fetched from the NASA Exoplanet Archive TAP endpoint using `select pl_name,sy_dist,pl_rade from pscomppars`. Exoplanet distances are converted from parsecs to light years; asteroid approaches are expressed in lunar distances.
-
-## Commands
-
-Fetch and display a table, then show a plot:
-
-```bash
-python scripts/data_analysis.py --data-type asteroids
-python scripts/data_analysis.py --data-type exoplanets
-```
-
-Save plots without opening a window:
-
-```bash
-python scripts/data_analysis.py --data-type asteroids --save --no-show
-python scripts/plot_results.py --data-type exoplanets --save --no-show
-```
-
-Train a regression pipeline. The default asteroid target is `distance_lunar`; the default exoplanet target is `distance_light_years`.
-
-```bash
-python scripts/model_training.py --data-type asteroids --target distance_lunar --save
-python scripts/model_training.py --data-type exoplanets --target distance_light_years --save exoplanet_pipeline.pkl
-```
-
-The model command prints mean cross-validated R² and its standard deviation, plus held-out test R² and RMSE. Scores are reported as measured, including negative or otherwise poor scores. The fitted preprocessing and regression steps are saved together in one pipeline file.
-
-## Example output format
-
-```text
-Model pipeline fitted. Features: diameter_km
-Cross-validated R²: 0.12 ± 0.31
-Test R²: 0.08; test RMSE: 0.42
-```
-
-Numbers above illustrate the output format only; actual scores depend on the live data returned by NASA.
-
-## Tests
-
-```bash
+\`\`\`bash
+python -m pip install -r requirements.txt
 python -m pytest -q
-```
+python scripts/build_site_data.py --output-dir web --cache-dir .cache/jpl
+python -m http.server 8000 --directory web
+\`\`\`
 
-The tests use mocked HTTP responses and do not require a live NASA API key.
+Open http://localhost:8000/. The generated web/data.json and .cache directory are ignored by Git.
+
+## GitHub Pages setup
+
+The workflow requests Pages enablement through actions/configure-pages. If account policy blocks automatic enablement, select **Settings → Pages → Build and deployment → Source: GitHub Actions** once. Deployment runs from the workflow artifact; no gh-pages branch or data commits are created.
+
+## Existing analysis tools
+
+The repository retains the original asteroid/exoplanet analysis scripts and leakage-safe regression example. Plot labels prioritize the ten smallest lunar-distance approaches, and model pipelines are written only when --save is passed.
+
+## Privacy and cost
+
+The public site uses no analytics, advertising, cookies, or third-party frontend scripts. It is a static GitHub Pages site; the only external network activity is the scheduled GitHub Actions data build against JPL APIs.
