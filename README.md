@@ -17,7 +17,7 @@ The workflow builds a fresh static data file and uploads the site as a Pages art
 The Python site-data builder retrieves data from these official services:
 
 - [JPL Close-Approach Data (CAD)](https://ssd-api.jpl.nasa.gov/doc/cad.html) — upcoming Earth approaches and Apophis's 2029 distance.
-- [JPL Sentry](https://ssd-api.jpl.nasa.gov/doc/sentry.html) — official impact-risk assessment data for Apophis.
+- [JPL Sentry](https://ssd-api.jpl.nasa.gov/doc/sentry.html) — Apophis's official Sentry response, including its removed-object status (JPL reports removal on 2021-02-21).
 - [JPL Small-Body Database (SBDB)](https://ssd-api.jpl.nasa.gov/doc/sbdb.html) — object and physical-parameter information.
 - [JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) — geocentric Apophis state vectors around the 2029 encounter.
 
