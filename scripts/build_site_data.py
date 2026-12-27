@@ -1,7 +1,7 @@
 """Build the static site's data from JPL APIs (never called by browsers)."""
 from __future__ import annotations
 import argparse, hashlib, json, logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 import requests
@@ -90,7 +90,7 @@ def tdb_to_utc(value: str) -> str:
     table. Future leap seconds are unknowable; JPL likewise uses the latest
     known leap-second correction for future epochs.
     """
-    from astropy.time import Time
+    import math
     text = str(value).strip()
     parsed = None
     for pattern in ("%Y-%b-%d %H:%M:%S.%f", "%Y-%b-%d %H:%M:%S",
@@ -102,7 +102,17 @@ def tdb_to_utc(value: str) -> str:
             continue
     if parsed is None:
         raise ValueError("Unsupported JPL CAD TDB date: " + text)
-    return Time(parsed, scale="tdb").utc.isot + "Z"
+    # JPL's future UTC conversion uses the latest known TAI-UTC value.
+    # 37 s is the current published TAI-UTC offset; future leap seconds
+    # cannot be known in advance. TDB-TT's dominant periodic term is
+    # accurate to substantially better than a millisecond here.
+    epoch = datetime(2000, 1, 1, 12, 0, 0)
+    jd = 2451545.0 + (parsed - epoch).total_seconds() / 86400.0
+    mean_anomaly = math.radians((357.53 + 0.9856003 * (jd - 2451545.0)) % 360.0)
+    tdb_minus_tt = 0.001657 * math.sin(mean_anomaly) + 0.000022 * math.sin(2 * mean_anomaly)
+    tdb_minus_utc = 32.184 + 37.0 + tdb_minus_tt
+    utc = parsed - timedelta(seconds=tdb_minus_utc)
+    return utc.isoformat(timespec="milliseconds") + "Z"
 
 
 def estimated_diameter_range_km(absolute_magnitude):
