@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111f">
+  <meta name="description" content="Apophis 2029 and asteroids near Earth, explained in plain language with data from NASA and JPL.">
+  <title>Apophis 2029 — Asteroids, in plain language</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="Asteroid Close Watch home">
+      <span class="brand-mark" aria-hidden="true">✳</span>
+      <span>ASTEROID <strong>CLOSE WATCH</strong></span>
+    </a>
+    <span class="live-label"><span aria-hidden="true"></span> JPL DATA · DAILY</span>
+  </header>
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="eyebrow">THE SKY IS NOT FALLING</p>
+      <h1 id="hero-title">Asteroids, <span>without the drama.</span></h1>
+      <p class="intro">A clear, evidence-led look at Apophis in 2029 and the asteroids passing near Earth.</p>
+      <div class="hero-note"><span class="orbit-icon" aria-hidden="true">◎</span><p>“Close” in space is not the same as “about to hit”. We show the measurements and where they come from.</p></div>
+    </section>
+    <section class="apophis-section" aria-labelledby="apophis-title">
+      <div class="section-heading"><p class="eyebrow">THE BIG DATE</p><h2 id="apophis-title">Meet Apophis</h2></div>
+      <p class="section-copy">A well-known near-Earth asteroid making a remarkably close, safely predicted flyby in April 2029.</p>
+      <div class="feature-grid">
+        <article class="metric-card countdown-card">
+          <p class="metric-label">COUNTDOWN TO CLOSEST APPROACH</p>
+          <p class="metric-value" id="countdown" aria-live="polite">—</p>
+          <p class="metric-detail" id="approach-date">Waiting for verified JPL data</p>
+        </article>
+        <article class="metric-card distance-card">
+          <p class="metric-label">CLOSEST DISTANCE FROM EARTH'S CENTRE</p>
+          <p class="metric-value" id="apophis-distance">—</p>
+          <p class="metric-detail" id="apophis-distance-detail">Nominal JPL close-approach distance</p>
+        </article>
+      </div>
+      <p class="precision-note">Countdown is shown in calendar days because JPL's close-approach time is reported in TDB. Distance is the nominal value in JPL's close-approach table, not a live measurement.</p>
+    </section>
+    <section class="approaches-section" aria-labelledby="approaches-title">
+      <div class="section-heading"><p class="eyebrow">WHAT'S COMING UP</p><h2 id="approaches-title">The next 10 close approaches</h2></div>
+      <p class="section-copy">Upcoming Earth encounters in JPL's close-approach database, ordered by date. Distances are from Earth's centre.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Asteroid</th><th scope="col">Date (TDB)</th><th scope="col">Distance</th><th scope="col">Size</th></tr></thead>
+          <tbody id="approach-rows"><tr><td colspan="4" class="empty-state">Loading the latest verified data…</td></tr></tbody>
+        </table>
+      </div>
+      <p class="table-footnote">The list is limited to the next 10 records returned by JPL CAD. An unknown size is shown as “not reported”, never estimated.</p>
+    </section>
+    <section class="plain-language" aria-labelledby="plain-title">
+      <p class="eyebrow">A QUICK REALITY CHECK</p>
+      <h2 id="plain-title">What does “near Earth” mean?</h2>
+      <p>It describes an orbit that comes relatively close to Earth's orbit. It does not mean an asteroid is on a collision course. Astronomers calculate future paths from observations and keep updating those calculations as more measurements arrive.</p>
+      <p>Apophis is a useful example: its 2029 flyby is exceptionally close by astronomical standards, but current JPL calculations predict a safe passage.</p>
+    </section>
+    <section id="data-error" class="data-error" hidden role="status">The latest JPL data could not be loaded. Please try again later; this page does not substitute estimates for missing measurements.</section>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-top"><span class="brand footer-brand">ASTEROID <strong>CLOSE WATCH</strong></span><span class="free-label">FREE · NO TRACKING · NO ADS</span></div>
+    <p id="data-updated">Data update time: waiting for generated JPL data.</p>
+    <p>Sources: <a href="https://ssd-api.jpl.nasa.gov/doc/cad.html">JPL Close-Approach Data</a> · <a href="https://ssd-api.jpl.nasa.gov/doc/sentry.html">JPL Sentry</a> · <a href="https://ssd-api.jpl.nasa.gov/doc/sbdb.html">JPL SBDB</a> · <a href="https://ssd-api.jpl.nasa.gov/doc/horizons.html">JPL Horizons</a></p>
+    <p class="disclaimer">Educational information, not a real-time alert service. Measurements and predictions can change as observations improve.</p>
+  </footer>
+</body>
+</html>
