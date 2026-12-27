@@ -31,8 +31,10 @@ def test_build_data_fetches_all_sources_serially(monkeypatch, tmp_path):
         (site_data.SBDB_URL, "sbdb"): {"object": {"fullname": "99942 Apophis"}},
         (site_data.HORIZONS_URL, "horizons"): {"result": "$$SOE\nvector data\n$$EOE"},
     }
-    def fake_fetch(url, params, cache_dir, *, now=None):
+    def fake_fetch(url, params, cache_dir, *, now=None, allow_removed=False):
         calls.append(url)
+        if url == site_data.SENTRY_URL:
+            assert allow_removed is True
         if url == site_data.CAD_URL: key = params["date-min"]
         elif url == site_data.SENTRY_URL: key = "sentry"
         elif url == site_data.SBDB_URL: key = "sbdb"
