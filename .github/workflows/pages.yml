@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: \${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -38,7 +38,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .cache/jpl
-          key: jpl-api-cache-\${{ github.run_id }}
+          key: jpl-api-cache-${{ github.run_id }}
           restore-keys: |
             jpl-api-cache-
       - name: Run tests
