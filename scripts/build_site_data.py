@@ -242,7 +242,9 @@ def build_data(cache_dir: Path, *, now=None):
     sources["cad_birthday_window"] = {"url": CAD_URL, "fetched_at": fetched}
     birthday_approaches = [_display_approach(row) for row in cad_records(birthday_cad)]
     for approach in birthday_approaches:
-        if approach["date_tdb"]:
+        if approach["jd_tdb"] is not None:
+            approach["date_utc"] = tdb_jd_to_utc(approach["jd_tdb"])
+        elif approach["date_tdb"]:
             approach["date_utc"] = tdb_to_utc(approach["date_tdb"])
 
     apophis_cad, fetched = fetch_cached_json(CAD_URL, {
@@ -320,7 +322,7 @@ def build_data(cache_dir: Path, *, now=None):
         "birthday_approaches": birthday_approaches,
         "notes": {
             "cad_time_scale": "TDB",
-            "utc_conversion": "TDB converted to UTC with Astropy; future leap seconds use the latest known table",
+            "utc_conversion": "TDB converted to UTC using the standard periodic TDB-TT correction and latest known TAI-UTC offset; future leap seconds are unknown",
             "distance_reference": "nominal CAD distance from Earth's centre",
             "diameter_estimate": "H-based estimate assuming geometric albedo 0.05–0.25",
             "birthday_window": "upcoming five years; limited to first 1000 CAD records",
