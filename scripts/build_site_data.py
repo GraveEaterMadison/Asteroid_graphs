@@ -23,7 +23,7 @@ def _cache_path(cache_dir: Path, url: str, params: dict[str, Any]) -> Path:
     key = json.dumps([url, params], sort_keys=True, separators=(",", ":")).encode()
     return cache_dir / (hashlib.sha256(key).hexdigest() + ".json")
 
-def fetch_cached_json(url, params, cache_dir, *, now=None):
+def fetch_cached_json(url, params, cache_dir, *, now=None, allow_removed=False):
     """Use fresh disk cache, otherwise make one synchronous JPL request."""
     now = now or utc_now()
     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -42,8 +42,10 @@ def fetch_cached_json(url, params, cache_dir, *, now=None):
         timeout=TIMEOUT_SECONDS)
     response.raise_for_status()
     payload = response.json()
-    if not isinstance(payload, dict) or payload.get("error"):
-        raise RuntimeError("JPL returned an API error for " + url)
+    if not isinstance(payload, dict):
+        raise RuntimeError("JPL returned a non-JSON response for " + url)
+    if payload.get("error") and not (allow_removed and payload.get("error") == "specified object removed" and payload.get("removed")):
+        raise RuntimeError("JPL returned an API error for " + url + ": " + str(payload.get("error")) )
     fetched_at = now.isoformat()
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps({"fetched_at": fetched_at, "payload": payload},
@@ -87,7 +89,7 @@ def build_data(cache_dir: Path, *, now=None):
     today = now.date().isoformat()
     sources = {}
     cad, fetched = fetch_cached_json(CAD_URL, {
-        "body": "Earth", "date-min": today, "date-max": "+365", "sort": "date",
+        "body": "Earth", "kind": "a", "date-min": today, "date-max": "+365", "sort": "date",
         "limit": 10, "fullname": "true", "diameter": "true"
     }, cache_dir, now=now)
     sources["cad_upcoming"] = {"url": CAD_URL, "fetched_at": fetched}
@@ -106,7 +108,7 @@ def build_data(cache_dir: Path, *, now=None):
         raise ValueError("JPL CAD did not return Apophis's 2029 Earth close approach")
     apophis_approach = _display_approach(apophis_record)
 
-    sentry, fetched = fetch_cached_json(SENTRY_URL, {"des": "99942"}, cache_dir, now=now)
+    sentry, fetched = fetch_cached_json(SENTRY_URL, {"des": "99942"}, cache_dir, now=now, allow_removed=True)
     sources["sentry"] = {"url": SENTRY_URL, "fetched_at": fetched}
     sbdb, fetched = fetch_cached_json(SBDB_URL,
         {"sstr": "99942", "phys-par": "1", "full-prec": "1"}, cache_dir, now=now)
