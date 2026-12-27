@@ -2,28 +2,47 @@
 
 **Apophis 2029 and asteroids near you, in plain language.**
 
-A free, mobile-first public information site built from NASA/JPL Solar System Dynamics data. The first release focuses on Apophis's 2029 Earth flyby and the next ten close approaches in JPL's database.
+A free, mobile-first public information site built from NASA/JPL Solar System Dynamics data.
 
 ## Website
 
-The GitHub Pages site is deployed from the web directory by the Pages workflow. Expected address:
-
 https://graveeatermadison.github.io/Asteroid_graphs/
 
-The workflow builds a fresh static data file and uploads the site as a Pages artifact. Generated API data is not committed to Git, and the site does not make JPL API calls from visitors' browsers.
+The GitHub Pages workflow builds a fresh static data file and deploys it as a Pages artifact. Generated API data is not committed to Git, and visitors' browsers do not call JPL APIs.
 
-## Data and update policy
+## Features
 
-The Python site-data builder retrieves data from these official services:
+- Apophis countdown and closest-approach distance.
+- JPL TDB event time converted to UTC and displayed in the visitor's local time zone.
+- City selector with topocentric azimuth, elevation and apparent magnitude from JPL Horizons for Kolkata, Delhi, Mumbai, London, New York, Tokyo and Sydney.
+- Birthday-week asteroid lookup against the next five years of preloaded JPL CAD records. Only the calendar month/day is used; the entered date stays in the browser. The feed is limited to the first 1,000 records.
+- Measured diameters where available; otherwise an explicitly labelled estimate from absolute magnitude H, using geometric albedo 0.05–0.25.
+- Apophis size comparison and plain-language Sentry status.
+- Shareable Apophis image card, generated in the browser.
+- Next ten Earth close approaches with local dates, distance and measured/estimated size.
 
-- [JPL Close-Approach Data (CAD)](https://ssd-api.jpl.nasa.gov/doc/cad.html) — upcoming Earth approaches and Apophis's 2029 distance.
-- [JPL Sentry](https://ssd-api.jpl.nasa.gov/doc/sentry.html) — Apophis's official Sentry response, including its removed-object status (JPL reports removal on 2021-02-21).
+## Data sources and method
+
+- [JPL Close-Approach Data (CAD)](https://ssd-api.jpl.nasa.gov/doc/cad.html) — Earth close approaches, Apophis's 2029 distance, absolute magnitude and diameters.
+- [JPL Sentry](https://ssd-api.jpl.nasa.gov/doc/sentry.html) — impact-monitoring status.
 - [JPL Small-Body Database (SBDB)](https://ssd-api.jpl.nasa.gov/doc/sbdb.html) — object and physical-parameter information.
-- [JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) — geocentric Apophis state vectors around the 2029 encounter.
+- [JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) — geocentric state vectors and city-specific topocentric sky positions.
 
-The GitHub Actions workflow refreshes daily at 06:17 UTC and also runs on pushes to main and manual dispatch. Requests are synchronous, cached on disk between workflow runs, and sent with a User-Agent that identifies this repository. The builder does not issue concurrent JPL requests. A failed source request fails the build instead of publishing invented or silently substituted values.
+CAD close-approach times are TDB. The builder converts them to UTC using the standard TDB–TT periodic correction and the latest known TAI–UTC offset. Future leap seconds cannot be known in advance; JPL also uses the latest known leap-second correction for future dates. The browser then formats the UTC instant in the visitor's local time zone, so an event on 13 April in UTC can correctly appear on 14 April in India.
 
-Distances shown on the site are nominal CAD values from Earth's centre. CAD's close-approach date/time is in TDB; the countdown therefore uses calendar days only and does not pretend that TDB is UTC. Unknown physical values remain “not reported”.
+When CAD does not report a diameter but does report absolute magnitude H, the site estimates diameter using:
+
+\`D (km) = 1329 / sqrt(p) × 10^(-H/5)\`
+
+The displayed range uses albedo \`p = 0.05\` to \`0.25\`. It is an estimate, not a measured physical size. Measured CAD diameters take precedence.
+
+Sentry wording reflects the API response. Apophis was removed from the Sentry impact-risk table on 2021-02-21; the site describes that as a removed entry, not as a universal guarantee about asteroid risk.
+
+## Updates and privacy
+
+GitHub Actions refreshes the site daily at 06:17 UTC and on pushes to main or manual dispatch. Requests are synchronous, cached on disk between workflow runs, and sent with a User-Agent identifying this repository. The builder does not issue concurrent JPL requests. A failed source request fails the build rather than publishing invented data.
+
+The site has no analytics, advertising, cookies or third-party frontend scripts. Birthday input is processed only in the visitor's browser and is never transmitted.
 
 ## Run locally
 
@@ -36,16 +55,8 @@ python scripts/build_site_data.py --output-dir web --cache-dir .cache/jpl
 python -m http.server 8000 --directory web
 \`\`\`
 
-Open http://localhost:8000/. The generated web/data.json and .cache directory are ignored by Git.
-
-## GitHub Pages setup
-
-The workflow requests Pages enablement through actions/configure-pages. If account policy blocks automatic enablement, select **Settings → Pages → Build and deployment → Source: GitHub Actions** once. Deployment runs from the workflow artifact; no gh-pages branch or data commits are created.
+Open http://localhost:8000/. Generated \`web/data.json\` and \`.cache\` files are ignored by Git.
 
 ## Existing analysis tools
 
-The repository retains the original asteroid/exoplanet analysis scripts and leakage-safe regression example. Plot labels prioritize the ten smallest lunar-distance approaches, and model pipelines are written only when --save is passed.
-
-## Privacy and cost
-
-The public site uses no analytics, advertising, cookies, or third-party frontend scripts. It is a static GitHub Pages site; the only external network activity is the scheduled GitHub Actions data build against JPL APIs.
+The repository retains the original asteroid/exoplanet analysis scripts and leakage-safe regression example. Plot labels prioritize the ten smallest lunar-distance approaches, and model pipelines are written only when \`--save\` is passed.
