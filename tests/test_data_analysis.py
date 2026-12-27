@@ -75,3 +75,15 @@ def test_plot_handles_nonconsecutive_dataframe_indices():
     assert len(axis.collections) == 1
     import matplotlib.pyplot as plt
     plt.close(axis.figure)
+
+
+def test_asteroid_scatter_labels_ten_smallest_lunar_distances():
+    frame = pd.DataFrame({
+        "name": [f"asteroid-{i}" for i in range(12)],
+        "diameter_km": [float(i + 1) for i in range(12)],
+        "distance_lunar": [float(i + 1) for i in range(12)],
+    })
+    axis = data_analysis.scatter_plot(frame, "diameter_km", "distance_lunar")
+    assert {text.get_text() for text in axis.texts} == {f"asteroid-{i}" for i in range(10)}
+    import matplotlib.pyplot as plt
+    plt.close(axis.figure)
