@@ -25,3 +25,22 @@ def test_names_are_not_one_hot_encoded():
 def test_target_must_exist():
     with pytest.raises(ValueError):
         select_features(pd.DataFrame({"x": [1, 2, 3]}), "missing")
+
+
+def test_train_model_saves_only_when_save_path_is_provided(monkeypatch, tmp_path):
+    import numpy as np
+    from scripts import model_training
+
+    frame = pd.DataFrame({
+        "radius": np.arange(20, dtype=float),
+        "target": np.arange(20, dtype=float) * 2 + 1,
+    })
+    saved = []
+    monkeypatch.setattr(model_training.joblib, "dump", lambda model, path: saved.append(path))
+
+    model_training.train_model(frame, "target")
+    assert saved == []
+
+    output = tmp_path / "pipeline.pkl"
+    model_training.train_model(frame, "target", save_path=output)
+    assert saved == [output]
