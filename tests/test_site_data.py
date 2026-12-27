@@ -27,7 +27,7 @@ def test_build_data_fetches_all_sources_serially(monkeypatch, tmp_path):
     payloads = {
         (site_data.CAD_URL, "2026-12-28"): general,
         (site_data.CAD_URL, "2029-04-12"): apophis,
-        (site_data.SENTRY_URL, "sentry"): {"signature": {"version": "2.0"}, "data": []},
+        (site_data.SENTRY_URL, "sentry"): {"signature": {"version": "2.0"}, "error": "specified object removed", "removed": "2021-02-21 08:22:28"},
         (site_data.SBDB_URL, "sbdb"): {"object": {"fullname": "99942 Apophis"}},
         (site_data.HORIZONS_URL, "horizons"): {"result": "$$SOE\nvector data\n$$EOE"},
     }
