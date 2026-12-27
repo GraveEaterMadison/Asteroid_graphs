@@ -2,21 +2,71 @@ from datetime import datetime, timezone
 import pytest
 from scripts import build_site_data as site_data
 
-def test_cad_records_map_fields_and_convert_distance():
+
+def test_cad_records_map_fields_convert_distance_and_estimate_size():
     payload = {"fields": ["des", "cd", "dist", "dist_min", "dist_max", "v_rel", "diameter", "h", "fullname"],
         "data": [["99942", "2029-Apr-13 21:46", "0.000254", "0.000253", "0.000255",
-                  "7.42", "0.34", "19.7", "99942 Apophis"]]}
+                  "7.42", None, "19.7", "99942 Apophis"]]}
     record = site_data._display_approach(site_data.cad_records(payload)[0])
     assert record["name"] == "99942 Apophis"
     assert record["distance_km"] == pytest.approx(0.000254 * site_data.AU_KM)
     assert record["distance_lunar"] == pytest.approx(0.000254 * site_data.AU_LD)
-    assert record["diameter_km"] == pytest.approx(0.34)
+    assert record["diameter_km"] is None
+    estimate = record["diameter_estimate_km"]
+    assert estimate["min"] < estimate["max"]
+    assert estimate["min"] == pytest.approx(1329 / (0.25 ** 0.5) * 10 ** (-19.7 / 5))
+    assert estimate["max"] == pytest.approx(1329 / (0.05 ** 0.5) * 10 ** (-19.7 / 5))
+    assert "0.05–0.25" in estimate["method"]
+
+
+def test_measured_diameter_is_preserved_alongside_estimate():
+    record = site_data._display_approach({"des": "x", "diameter": "0.42", "h": "20"})
+    assert record["diameter_km"] == pytest.approx(0.42)
+    assert record["diameter_estimate_km"] is not None
+
+
+def test_tdb_to_utc_crosses_midnight_for_india_local_time():
+    # JPL CAD time is TDB; the converted UTC instant is then rendered in
+    # the visitor's IANA time zone by Intl.DateTimeFormat in the browser.
+    utc = site_data.tdb_to_utc("2029-Apr-13 21:46")
+    assert utc.startswith("2029-04-13T21:44:")
+    from datetime import datetime
+    instant = datetime.fromisoformat(utc.removesuffix("Z")).replace(tzinfo=timezone.utc)
+    from zoneinfo import ZoneInfo
+    india = instant.astimezone(ZoneInfo("Asia/Kolkata"))
+    assert india.date().isoformat() == "2029-04-14"
+    assert india.hour == 3
+
+
+def test_tdb_to_utc_rejects_unknown_format():
+    with pytest.raises(ValueError):
+        site_data.tdb_to_utc("not a JPL date")
+
+
+def test_horizons_observer_csv_parser():
+    text = "header\\n$$SOE\\n2029-Apr-13 21:46, 123.4, -12.3, 245.6, 34.5, 12.7\\n$$EOE\\nfooter"
+    parsed = site_data.parse_horizons_observer(text)
+    assert parsed["available"] is True
+    assert parsed["azimuth_deg"] == pytest.approx(245.6)
+    assert parsed["altitude_deg"] == pytest.approx(34.5)
+    assert parsed["apparent_magnitude"] == pytest.approx(12.7)
+
+
+def test_sentry_summary_does_not_claim_removed_means_zero_risk():
+    summary = site_data.sentry_plain_language({
+        "error": "specified object removed", "removed": "2021-02-21 08:22:28"
+    })
+    assert summary["status"] == "removed"
+    assert "Removed from Sentry monitoring" == summary["label"]
+    assert "not an active Sentry risk entry" in summary["detail"]
+
 
 def test_cad_records_reject_missing_arrays():
     with pytest.raises(ValueError):
         site_data.cad_records({"count": 0})
 
-def test_build_data_fetches_all_sources_serially(monkeypatch, tmp_path):
+
+def test_build_data_fetches_sources_serially(monkeypatch, tmp_path):
     calls = []
     now = datetime(2026, 12, 28, tzinfo=timezone.utc)
     fields = ["des", "cd", "dist", "dist_min", "dist_max", "v_rel", "diameter", "h", "fullname"]
@@ -24,30 +74,53 @@ def test_build_data_fetches_all_sources_serially(monkeypatch, tmp_path):
         "0.011", "12.0", None, "25.0", "2026 AB"]]}
     apophis = {"fields": fields, "data": [["99942", "2029-Apr-13 21:46", "0.000254",
         "0.000253", "0.000255", "7.42", "0.34", "19.7", "99942 Apophis"]]}
+    observer = {"result": "$$SOE\\n2029-Apr-13 21:46, 123.4, -12.3, 245.6, 34.5, 12.7\\n$$EOE"}
     payloads = {
-        (site_data.CAD_URL, "2026-12-28"): general,
-        (site_data.CAD_URL, "2029-04-12"): apophis,
-        (site_data.SENTRY_URL, "sentry"): {"signature": {"version": "2.0"}, "error": "specified object removed", "removed": "2021-02-21 08:22:28"},
-        (site_data.SBDB_URL, "sbdb"): {"object": {"fullname": "99942 Apophis"}},
-        (site_data.HORIZONS_URL, "horizons"): {"result": "$$SOE\nvector data\n$$EOE"},
+        "upcoming": general, "birthday": general, "apophis": apophis,
+        "sentry": {"signature": {"version": "2.0"}, "error": "specified object removed",
+                   "removed": "2021-02-21 08:22:28"},
+        "sbdb": {"object": {"fullname": "99942 Apophis"}},
+        "vectors": {"result": "$$SOE\\nvector data\\n$$EOE"},
     }
+
     def fake_fetch(url, params, cache_dir, *, now=None, allow_removed=False):
-        calls.append(url)
+        calls.append((url, params.copy()))
+        if url == site_data.CAD_URL:
+            if params["limit"] == 10:
+                key = "upcoming"
+            elif params["limit"] == 1000:
+                key = "birthday"
+            else:
+                key = "apophis"
+            return payloads[key], now.isoformat()
         if url == site_data.SENTRY_URL:
             assert allow_removed is True
-        if url == site_data.CAD_URL: key = params["date-min"]
-        elif url == site_data.SENTRY_URL: key = "sentry"
-        elif url == site_data.SBDB_URL: key = "sbdb"
-        else: key = "horizons"
-        return payloads[(url, key)], now.isoformat()
+            return payloads["sentry"], now.isoformat()
+        if url == site_data.SBDB_URL:
+            return payloads["sbdb"], now.isoformat()
+        if params.get("EPHEM_TYPE") == "OBSERVER":
+            return observer, now.isoformat()
+        return payloads["vectors"], now.isoformat()
+
     monkeypatch.setattr(site_data, "fetch_cached_json", fake_fetch)
     result = site_data.build_data(tmp_path, now=now)
-    assert calls == [site_data.CAD_URL, site_data.CAD_URL, site_data.SENTRY_URL,
-                     site_data.SBDB_URL, site_data.HORIZONS_URL]
-    assert result["apophis"]["approach"]["distance_km"] == pytest.approx(0.000254 * site_data.AU_KM)
-    assert len(result["next_approaches"]) == 1
-    assert result["apophis"]["horizons_vectors"] == "$$SOE\nvector data\n$$EOE"
-    assert set(result["sources"]) == {"cad_upcoming", "cad_apophis", "sentry", "sbdb", "horizons"}
+
+    assert [url for url, _ in calls[:6]] == [
+        site_data.CAD_URL, site_data.CAD_URL, site_data.CAD_URL,
+        site_data.SENTRY_URL, site_data.SBDB_URL, site_data.HORIZONS_URL,
+    ]
+    assert len(calls) == 6 + len(site_data.CITY_SITES)
+    assert result["apophis"]["approach"]["date_utc"].startswith("2029-04-13T21:44:")
+    assert result["apophis"]["sentry_summary"]["status"] == "removed"
+    assert len(result["apophis"]["city_views"]) == len(site_data.CITY_SITES)
+    assert result["apophis"]["city_views"][0]["altitude_deg"] == pytest.approx(34.5)
+    assert len(result["birthday_approaches"]) == 1
+    assert result["next_approaches"][0]["diameter_estimate_km"] is not None
+    assert result["apophis"]["horizons_vectors"] == "$$SOE\\nvector data\\n$$EOE"
+    assert set(result["sources"]) >= {
+        "cad_upcoming", "cad_birthday_window", "cad_apophis", "sentry", "sbdb", "horizons"
+    }
+
 
 def test_cache_reuses_fresh_response(monkeypatch, tmp_path):
     now = datetime(2026, 12, 28, tzinfo=timezone.utc)
