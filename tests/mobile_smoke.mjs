@@ -61,6 +61,15 @@ async function main() {
     assert.ok(result.birthdayControl, "birthday lookup should render");
     assert.notEqual(result.sentryLabel, "—", "plain-language Sentry status should render");
     assert.notEqual(result.size, "—", "Apophis size comparison should render");
+
+    await page.locator("#birthday-date").fill("2000-04-13");
+    await page.locator("#birthday-search").click();
+    const birthdayResult = await page.locator("#birthday-result").textContent();
+    assert.ok(birthdayResult && birthdayResult.length > 20, "birthday lookup should return an explanation");
+
+    await page.locator("#city-select").selectOption("london");
+    const cityTimezone = await page.locator("#city-timezone").textContent();
+    assert.match(cityTimezone || "", /Europe\/London/, "city selector should switch the displayed time zone");
     console.log("Mobile viewport smoke test passed:", JSON.stringify(result));
   } finally {
     await browser.close();
