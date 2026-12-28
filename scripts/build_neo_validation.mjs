@@ -20,7 +20,7 @@ for(const item of selected){
  const payload=await response.json();if(payload.error)throw new Error("SBDB detail: "+payload.error);
  details[item.object.id]={object:payload.object,orbit:payload.orbit,phys_par:payload.phys_par,ca_data:payload.ca_data,discovery:payload.discovery,orbit_defs:payload["orbit-defs"]};
 }
-fs.writeFileSync("web/neo-details.json",JSON.stringify(details,null,2)+"\\n");
+fs.writeFileSync("web/neo-details.json",JSON.stringify(details,null,2)+"\n");
 const num=x=>Number(x);
 function parseVector(text){
  const body=text.split("$$SOE")[1]?.split("$$EOE")[0];if(!body)throw new Error("Horizons response has no vector rows");
