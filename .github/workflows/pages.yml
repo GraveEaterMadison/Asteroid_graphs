@@ -81,6 +81,14 @@ jobs:
         run: node tests/explorer_interactions.mjs
       - name: Capture Explorer screenshots at desktop and phone sizes
         run: node tests/explorer_screenshots.mjs
+      - name: Test and capture Analysis workbench
+        run: node tests/analysis_workbench.mjs
+      - name: Upload Analysis screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: analysis-screenshots
+          path: artifacts/analysis/*.png
+          if-no-files-found: error
       - name: Upload Explorer screenshots
         uses: actions/upload-artifact@v4
         with:
