@@ -24,7 +24,8 @@ async function main(){
   await page.locator("#class-filter").selectOption({index:1});await page.waitForTimeout(150);
   const filtered=await page.locator("#filter-summary").textContent();assert.match(filtered,/match the shared filters/);
   await page.locator("#clear-filters").click();await page.waitForFunction(()=>document.querySelector("#class-filter").value==="");
-  for(const preset of ["inclination","size-h","period-diameter"]){await page.locator("#preset").selectOption(preset);await page.waitForTimeout(120);assert.ok(await page.locator("#workbench-plot.js-plotly-plot").count(),preset+" preset must render a graph");}\n  await page.locator("#preset").selectOption("period-diameter");await page.waitForTimeout(150);
+  for(const preset of ["inclination","size-h","period-diameter"]){await page.locator("#preset").selectOption(preset);await page.waitForTimeout(120);assert.ok(await page.locator("#workbench-plot.js-plotly-plot").count(),preset+" preset must render a graph");}
+  await page.locator("#preset").selectOption("period-diameter");await page.waitForTimeout(150);
   assert.equal(await page.locator("#x-field").inputValue(),"diameter");assert.equal(await page.locator("#y-field").inputValue(),"rot_per");
   const csvPromise=page.waitForEvent("download");await page.locator("#export-csv").click();const csv=await csvPromise;assert.match(csv.suggestedFilename(),/\.csv$/);
   const pngPromise=page.waitForEvent("download");await page.locator("#export-png").click();const png=await pngPromise;assert.match(png.suggestedFilename(),/\.png$/);
