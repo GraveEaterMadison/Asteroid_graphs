@@ -15,7 +15,7 @@ async function main(){
   await page.goto("http://127.0.0.1:"+port+"/analysis.html",{waitUntil:"networkidle"});
   await page.waitForFunction(()=>document.querySelector("#workbench-plot.js-plotly-plot")&&/catalogue objects/.test(document.querySelector("#analysis-status")?.textContent||""),{timeout:30000});
   const graph=()=>page.evaluate(()=>{const gd=document.querySelector("#workbench-plot.js-plotly-plot");return {types:gd.data.map(t=>t.type),count:gd.data.reduce((n,t)=>n+(t.x?.length||t.y?.length||0),0),legend:gd.layout.showlegend,summary:document.querySelector("#graph-summary").textContent};});
-  assert.match(await page.locator("#graph-summary").textContent(),/Median .*plotted .*excluded/,"graph must report median, plotted and excluded counts");
+  assert.match(await page.locator("#graph-summary").textContent(),/Median .*plotted .*excluded/,"graph must report median, plotted and excluded counts");assert.match(await page.locator("#filter-summary").textContent(),/43,534 of 43,534|catalogue objects match shared filters/,"initial filter summary must reflect the loaded catalogue");
   await page.locator("#preset").selectOption("orbit");await page.locator("#colour-field").selectOption("class");await page.waitForTimeout(200);
   assert.match((await graph()).summary,/Colour legend groups:/,"categorical colours must have a named legend");
   assert.equal((await graph()).legend,true,"categorical colour legend must be visible");
