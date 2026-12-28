@@ -30,7 +30,7 @@ function parseVector(text){
 }
 async function horizons(spkid,date){
  const d=date.toISOString().slice(0,10),next=new Date(date.getTime()+86400000).toISOString().slice(0,10);
- const p=new URLSearchParams({format:"json",COMMAND:"'DES= "+spkid+";'",OBJ_DATA:"'NO'",MAKE_EPHEM:"'YES'",EPHEM_TYPE:"'VECTORS'",CENTER:"'500@10'",START_TIME:"'"+d+"'",STOP_TIME:"'"+next+"'",STEP_SIZE:"'1 d'",REF_PLANE:"'ECLIPTIC'",OUT_UNITS:"'AU-D'",VEC_TABLE:"'2'"});
+ const p=new URLSearchParams({format:"json",COMMAND:spkid==="399"?"'399'":"'DES= "+spkid+";'",OBJ_DATA:"'NO'",MAKE_EPHEM:"'YES'",EPHEM_TYPE:"'VECTORS'",CENTER:"'500@10'",START_TIME:"'"+d+"'",STOP_TIME:"'"+next+"'",STEP_SIZE:"'1 d'",REF_PLANE:"'ECLIPTIC'",OUT_UNITS:"'AU-D'",VEC_TABLE:"'2'"});
  const res=await fetch("https://ssd.jpl.nasa.gov/api/horizons.api?"+p);if(!res.ok)throw new Error("Horizons HTTP "+res.status);
  const json=await res.json();if(json.error)throw new Error("Horizons: "+json.error);return parseVector(json.result);
 }
