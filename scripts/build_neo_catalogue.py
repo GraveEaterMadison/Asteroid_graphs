@@ -56,7 +56,7 @@ def build_catalogue(rows,output_dir,epoch_jd):
           **{key:(number(row.get(key)) if key in {"e","a","q","i","om","w","ma","ad","n","tp","per","moid","sigma_e","sigma_a","sigma_q","sigma_i","sigma_om","sigma_w","sigma_tp","sigma_ma","sigma_per","sigma_n","sigma_ad","data_arc","rms","H","G","H_sigma","diameter","diameter_sigma","GM","density","rot_per","albedo","BV","UB","IR"} else row.get(key))
              for key in ("class","neo","pha","orbit_id","equinox","soln_date","producer","first_obs","last_obs","n_obs_used","condition_code","extent","pole","spec_T","spec_B","e","a","q","i","om","w","ma","ad","n","tp","per","moid","sigma_e","sigma_a","sigma_q","sigma_i","sigma_om","sigma_w","sigma_tp","sigma_ma","sigma_per","sigma_n","sigma_ad","data_arc","rms","H","G","H_sigma","diameter","diameter_sigma","GM","density","rot_per","albedo","BV","UB","IR")}})
     (output_dir/"neo-orbits.bin").write_bytes(binary)
-    (output_dir/"neo-index.json").write_text(json.dumps({"schema":2,"epoch_jd":epoch_jd,
+    (output_dir/"neo-index.json").write_text(json.dumps({"schema":3,"epoch_jd":epoch_jd,
       "record_bytes":RECORD.size,"count":len(metadata),"objects":metadata,
       "generated_utc":datetime.now(timezone.utc).isoformat()},
       separators=(",",":"),ensure_ascii=False)+"\n",encoding="utf-8")
@@ -76,7 +76,7 @@ def main():
         try:
             cached=json.loads(meta.read_text())
             stamp=datetime.fromisoformat(cached["generated_utc"])
-            fresh=cached.get("schema")==2 and datetime.now(timezone.utc)-stamp<timedelta(days=7)
+            fresh=cached.get("schema")==3 and datetime.now(timezone.utc)-stamp<timedelta(days=7)
         except (ValueError,KeyError,json.JSONDecodeError): fresh=False
     if not fresh:
         rows=fetch_rows()
