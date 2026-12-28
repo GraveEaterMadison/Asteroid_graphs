@@ -9,7 +9,7 @@ sandbox.onmessage=(fn)=>{handler=fn;};
 vm.runInNewContext(source,sandbox);handler=sandbox.onmessage;
 function run(elements,earthPosition=[.4,.5,.6]){
  const buffer=new ArrayBuffer(72),view=new DataView(buffer);
- [...elements,0,1,1].forEach((v,i)=>view.setFloat64(i*8,v,true));
+ [...elements,0,1].forEach((v,i)=>view.setFloat64(i*8,v,true));
  result=null;handler({data:{buffer,offsetDays:0,earthPosition}});
  return {p:[...new Float32Array(result.positions)],earth:result.earth};
 }
