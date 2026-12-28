@@ -11,7 +11,7 @@ const selected=names.map(name=>{
  return {name,index:i,object:index.objects[i]};
 });
 const jdToDate=jd=>new Date((jd-2440587.5)*86400000);
-const dates=[-180,0,180].map(offset=>({offset,date:jdToDate(index.epoch_jd+offset)}));
+const dates=[-180,0,180].map(deltaDays=>{const date=jdToDate(index.epoch_jd+deltaDays);date.setUTCHours(0,0,0,0);return {offset:(date.getTime()/86400000+2440587.5)-index.epoch_jd,date};});
 const details={};
 for(const item of selected){
  const params=new URLSearchParams({spk:item.object.id,"phys-par":"1","ca-data":"1",discovery:"1","orbit-defs":"1",cov:"1","full-prec":"1"});
