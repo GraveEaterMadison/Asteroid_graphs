@@ -75,11 +75,20 @@ function inspect(i,flyTo=true){
  $("object-h").textContent=o.H==null?"not measured":fmt(o.H,2);
  const size=o.diameter_km;$("size-caption").textContent=size==null?"Diameter: not measured. Shape shown as an illustration.": "Reported diameter: "+fmt(size,3)+" km. Shape: illustration (no shape model linked).";
  $("size-illustration").style.setProperty("--diameter",size==null?"34px":Math.max(10,Math.min(100,Math.sqrt(size)*8))+"px");
- const detail=$("detail-fields");detail.replaceChildren();const fields=[["Semi-major axis (a)",o.a,"AU"],["Eccentricity (e)",o.e,""],["Inclination (i)",o.i,"°"],["Longitude ascending node (Ω)",o.om,"°"],["Argument perihelion (ω)",o.w,"°"],["Mean anomaly (M)",o.ma,"°"],["Absolute magnitude (H)",o.H,""],["Slope parameter (G)",o.G,""],["Diameter",o.diameter_km,"km"],["Albedo",o.albedo,""],["MOID",o.moid,"AU"],["Rotation period",o.rotation_period,"h"],["Spectral type",o.spectral_type,""],["Density",o.density,"g/cm³"],["Discovery date",o.discovery_date,""],["Discovery site",o.discovery_site,""]];
+ const detail=$("detail-fields");detail.replaceChildren();const fields=[["Semi-major axis (a)",o.a,"AU"],["σ(a)",o.sigma_a,"AU"],["Eccentricity (e)",o.e,""],["σ(e)",o.sigma_e,""],["Perihelion (q)",o.q,"AU"],["σ(q)",o.sigma_q,"AU"],["Inclination (i)",o.i,"°"],["σ(i)",o.sigma_i,"°"],["Longitude ascending node (Ω)",o.om,"°"],["σ(Ω)",o.sigma_om,"°"],["Argument perihelion (ω)",o.w,"°"],["σ(ω)",o.sigma_w,"°"],["Mean anomaly (M)",o.ma,"°"],["σ(M)",o.sigma_ma,"°"],["Mean motion (n)",o.n,"°/d"],["σ(n)",o.sigma_n,"°/d"],["Period",o.per,"d"],["σ(period)",o.sigma_per,"d"],["Aphelion (Q)",o.ad,"AU"],["σ(Q)",o.sigma_ad,"AU"],["Absolute magnitude (H)",o.H,""],["σ(H)",o.H_sigma,""],["Slope parameter (G)",o.G,""],["Diameter",o.diameter_km,"km"],["σ(diameter)",o.diameter_sigma,"km"],["Albedo",o.albedo,""],["MOID",o.moid,"AU"],["Rotation period",o.rot_per,"h"],["Spectral type (Tholen)",o.spec_T,""],["Spectral type (SMASS)",o.spec_B,""],["Density",o.density,"g/cm³"],["Bulk GM",o.GM,"km³/s²"],["Extent",o.extent,"km"],["Spin pole",o.pole,""],["Discovery first observation",o.first_obs,""],["Discovery last observation",o.last_obs,""],["Observation arc",o.data_arc,"d"],["Observations used",o.n_obs_used,""],["Orbit condition code",o.condition_code,""],["Orbit solution",o.orbit_id,""],["Solution date",o.soln_date,""],["Orbit producer",o.producer,""]];
  for(const [label,val,unit] of fields){const row=document.createElement("div"),name=document.createElement("span"),value=document.createElement("strong");name.textContent=label;value.textContent=val==null||val===""?"not measured":String(val)+(unit?" "+unit:"");row.append(name,value);detail.append(row);}
- $("object-panel").classList.add("open");showOrbit(i);
+ $("object-panel").classList.add("open");showOrbit(i);drawDistanceSpeed(i);
  if(flyTo){const dir=p.clone().normalize(),dist=Math.max(.22,Math.min(1.5,p.length()*.22));fly={target:p.clone(),camera:p.clone().add(dir.multiplyScalar(dist)).add(new THREE.Vector3(0,dist*.28,0)),started:performance.now()};}
  points.material.color.set("#ffb15c");points.material.size=4.4;
+}
+function drawDistanceSpeed(i){
+ const canvas=$("distance-speed-chart"),ctx=canvas.getContext("2d");if(!ctx)return;
+ const dist=[],spd=[];for(let d=-365;d<=365;d+=10){const p=asteroidState(i,d),p2=asteroidState(i,d+.05);dist.push(p.length());spd.push(p.distanceTo(p2)/.05*AU_DAY_KMS);}
+ ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#0c1422";ctx.fillRect(0,0,canvas.width,canvas.height);
+ const maxD=Math.max(...dist)*1.05,maxS=Math.max(...spd)*1.05;
+ const plot=(arr,max,color)=>{ctx.beginPath();arr.forEach((v,j)=>{const x=24+j/(arr.length-1)*(canvas.width-48),y=canvas.height-24-v/max*(canvas.height-48);j?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();};
+ plot(dist,maxD,"#69b9ef");plot(spd,maxS,"#ffad69");
+ ctx.font="11px sans-serif";ctx.fillStyle="#9eb2cb";ctx.fillText("−365 d",24,canvas.height-6);ctx.fillText("+365 d",canvas.width-68,canvas.height-6);ctx.fillStyle="#69b9ef";ctx.fillText("Distance AU",24,14);ctx.fillStyle="#ffad69";ctx.fillText("Speed km/s",120,14);
 }
 function backAll(){selected=-1;$("object-panel").classList.remove("open");if(orbitLine){scene.remove(orbitLine);orbitLine.geometry.dispose();orbitLine=null;}fly={target:new THREE.Vector3(),camera:new THREE.Vector3(0,1.8,6.5),started:performance.now()};points.material.color.set("#ff895c");points.material.size=3.3;}
 function search(){
