@@ -129,6 +129,17 @@ async function main() {
         const birthdayResult = await page.locator("#birthday-result").textContent();
         assert.ok(birthdayResult && birthdayResult.length > 20, "birthday lookup should return a result");
       }
+      await page.goto("http://127.0.0.1:" + address.port + "/analysis.html", { waitUntil: "networkidle" });
+      await page.waitForFunction(() => document.querySelectorAll(".js-plotly-plot").length === 3, { timeout: 30000 });
+      const analysis = await page.evaluate(() => ({
+        plots: document.querySelectorAll(".js-plotly-plot").length,
+        status: document.querySelector("#analysis-status")?.textContent || "",
+        documentWidth: document.documentElement.scrollWidth,
+        viewportWidth: window.innerWidth
+      }));
+      assert.equal(analysis.plots, 3, "Analysis must render all three Plotly charts");
+      assert.match(analysis.status, /catalogue objects/, "Analysis must report the loaded catalogue");
+      assert.equal(analysis.documentWidth, analysis.viewportWidth, "Analysis must not overflow horizontally");
       await page.close();
     }
     console.log("Almanac layout smoke tests passed at 390px and 1280px.");
