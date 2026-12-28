@@ -30,11 +30,12 @@
     status("Reference location: "+c.name+(extra?" · "+extra:"")+". Horizons epoch: "+new Date(data.epoch_utc).toLocaleString()+".");
   }
   function orientation(event){
+    if(event.absolute===false&&!Number.isFinite(event.webkitCompassHeading))return;
     let h=Number.isFinite(event.webkitCompassHeading)?event.webkitCompassHeading:
       (Number.isFinite(event.alpha)?norm(360-event.alpha):null);
     if(h===null)return;
     const screenAngle=Number(window.screen.orientation&&window.screen.orientation.angle||0);
-    heading=norm(h+screenAngle);lastOrientation=event;updateArrow();
+    sensorHeading=norm(h+screenAngle);lastOrientation=event;updateArrow();
   }
   $("sky-enable-sensors").addEventListener("click",async()=>{
     try{
