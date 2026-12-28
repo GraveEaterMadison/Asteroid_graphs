@@ -17,7 +17,7 @@ async function main(){
   const graph=()=>page.evaluate(()=>{const gd=document.querySelector("#workbench-plot.js-plotly-plot");return {types:gd.data.map(t=>t.type),count:gd.data.reduce((n,t)=>n+(t.x?.length||t.y?.length||0),0),legend:gd.layout.showlegend,summary:document.querySelector("#graph-summary").textContent};});
   assert.match(await page.locator("#graph-summary").textContent(),/Median .*plotted .*excluded/,"graph must report median, plotted and excluded counts");
   await page.locator("#preset").selectOption("moid");await page.waitForTimeout(200);
-  assert.match((await graph()).summary,/categories:/,"categorical colours must have a named legend");
+  assert.match((await graph()).summary,/Colour legend groups:/,"categorical colours must have a named legend");
   assert.equal((await graph()).legend,true,"categorical colour legend must be visible");
   await page.locator("#colour-field").selectOption("H");await page.waitForTimeout(200);
   assert.equal((await graph()).legend,false,"numeric colour must use a continuous colour scale");
