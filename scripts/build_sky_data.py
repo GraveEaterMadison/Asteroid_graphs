@@ -58,10 +58,47 @@ def observer(target, city):
             continue
     raise RuntimeError(f"Horizons row could not be parsed for {target} at {city['name']}")
 
+def moon_calibration(city):
+    """Find the first Moon position above the horizon during the flyby window."""
+    params = {
+        "format":"json","COMMAND":"'301'","OBJ_DATA":"NO","MAKE_EPHEM":"YES",
+        "EPHEM_TYPE":"OBSERVER","CENTER":"coord","COORD_TYPE":"GEODETIC",
+        "SITE_COORD":f'{city["longitude"]},{city["latitude"]},{city["altitude_m"]/1000}',
+        "START_TIME":"'2029-04-13 18:00'","STOP_TIME":"'2029-04-14 18:00'",
+        "STEP_SIZE":"'1 h'","TIME_TYPE":"UT","QUANTITIES":"'4'",
+        "ANG_FORMAT":"DEG","CSV_FORMAT":"YES","TIME_DIGITS":"MINUTES",
+    }
+    response=requests.get(URL,params=params,headers={"User-Agent":f"Asteroid-graphs-Sky-Finder/1.0 (+{REPO})","Accept":"application/json"},timeout=45)
+    response.raise_for_status()
+    payload=response.json()
+    result=payload.get("result","")
+    if not isinstance(result,str) or "$SOE" not in result or "$EOE" not in result:
+        return {"available":False,"reason":"No Moon calibration ephemeris was returned"}
+    lines=result.split("$SOE",1)[0].splitlines()
+    header_line=next((line for line in lines if "Azi_(a-app)" in line and "Elev_(a-app)" in line),None)
+    if not header_line:
+        return {"available":False,"reason":"Moon azimuth/elevation columns were not returned"}
+    headers=[value.strip() for value in next(csv.reader([header_line],skipinitialspace=True))]
+    try:
+        az_index=headers.index("Azi_(a-app)")
+        alt_index=headers.index("Elev_(a-app)")
+    except ValueError:
+        return {"available":False,"reason":"Moon azimuth/elevation columns could not be read"}
+    rows=list(csv.reader(io.StringIO(result.split("$SOE",1)[1].split("$EOE",1)[0].strip()),skipinitialspace=True))
+    for row in rows:
+        try:
+            az,alt=float(row[az_index]),float(row[alt_index])
+            if 0 <= az < 360 and 5 <= alt <= 90:
+                return {"available":True,"azimuth_deg":az,"altitude_deg":alt,"date_utc":row[0].strip()}
+        except (ValueError,IndexError):
+            continue
+    return {"available":False,"reason":"The Moon stays too low for a useful calibration during this flyby window"}
+
+
 def build():
     results=[]
     for city in CITIES:
-        results.append({**city,"apophis":observer("99942",city),"moon":observer("301",city)})
+        results.append({**city,"apophis":observer("99942",city),"moon":observer("301",city),"moon_calibration":moon_calibration(city)})
     return {"generated_at":datetime.now(timezone.utc).isoformat(),"epoch_utc":TIME_UTC+"Z","source":"JPL Horizons observer ephemeris","cities":results}
 
 def main():
