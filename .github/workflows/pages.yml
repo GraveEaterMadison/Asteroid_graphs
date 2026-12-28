@@ -71,6 +71,14 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Test site at a phone-sized viewport
         run: node tests/mobile_smoke.mjs
+      - name: Capture Explorer screenshots at desktop and phone sizes
+        run: node tests/explorer_screenshots.mjs
+      - name: Upload Explorer screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: explorer-screenshots
+          path: artifacts/explorer/*.png
+          if-no-files-found: error
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
