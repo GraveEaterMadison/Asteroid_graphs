@@ -40,13 +40,17 @@ function asteroidState(i,dt){
 }
 function earthState(date){
  const v=Astronomy.HelioVector(Astronomy.Body.Earth,date),eps=23.439291111*Math.PI/180,c=Math.cos(eps),s=Math.sin(eps);
- return {p:[v.x,v.y*c+v.z*s,-v.y*s+v.z*c]};
+ const before=Astronomy.HelioVector(Astronomy.Body.Earth,new Date(date.getTime()-432000));
+ const after=Astronomy.HelioVector(Astronomy.Body.Earth,new Date(date.getTime()+432000));
+ const ec=q=>[q.x,q.y*c+q.z*s,-q.y*s+q.z*c];
+ const p=ec(v),p0=ec(before),p1=ec(after);
+ return {p,v:p1.map((x,i)=>(x-p0[i])/.01)};
 }
 const norm=a=>Math.hypot(...a),delta=(a,b)=>norm(a.map((v,i)=>v-b[i]));
 const results=[];
 for(const d of dates){
  const earthRef=await horizons("399",d.date),earthCalc=earthState(d.date);
- results.push({object:"Earth",date:d.date.toISOString(),position_error_km:delta(earthCalc.p,earthRef.slice(0,3))*149597870.7,speed_error_kms:null});
+ results.push({object:"Earth",date:d.date.toISOString(),position_error_km:delta(earthCalc.p,earthRef.slice(0,3))*149597870.7,speed_error_kms:delta(earthCalc.v,earthRef.slice(3,6))*1731.45683633});
  for(const item of selected){
   const ref=await horizons(item.object.id,d.date),calc=asteroidState(item.index,d.offset);
   results.push({object:item.name,date:d.date.toISOString(),position_error_km:delta(calc.p,ref.slice(0,3))*149597870.7,speed_error_kms:delta(calc.v,ref.slice(3,6))*1731.45683633});
