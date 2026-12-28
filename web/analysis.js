@@ -20,11 +20,11 @@ function axis(title,log){return {title,type:log?"log":"linear",showgrid:true,gri
 function draw(){if(!filtered.length){Plotly.purge("workbench-plot");$("graph-summary").textContent="No catalogue objects match these filters.";return;}
 const xk=$("x-field").value,yk=$("y-field").value,ck=$("colour-field").value,kind=$("graph-type").value;
 const rows=filtered.filter(o=>finite(o[xk])&&(kind==="histogram"||finite(o[yk]))&&(!$("log-x").checked||o[xk]>0)&&(!$("log-y").checked||kind==="histogram"||o[yk]>0));
-let traces=[];
+let traces=[],colourDetail="";
 if(kind==="histogram"){traces=[{type:"histogram",x:rows.map(o=>o[xk]),nbinsx:36,marker:{color:"#466d88",line:{color:"#fff",width:1}},hovertemplate:"%{x}<br>Objects: %{y}<extra></extra>"}];}
 else{
 const validColour=ck&&rows.some(o=>o[ck]!=null);
-let marker={size:5,opacity:.72,color:"#466d88"},colourDetail="",hoverColour="";
+let marker={size:5,opacity:.72,color:"#466d88"},hoverColour="";
 const colourValues=ck?rows.map(o=>o[ck]??"Unknown"):[];
 if(validColour){if(numeric.includes(ck)){marker.color=colourValues.map(v=>finite(v)?v:null);marker.colorscale="Viridis";marker.showscale=true;marker.colorbar={title:labels[ck]||ck,thickness:12,len:.7};colourDetail="continuous colour scale: "+(labels[ck]||ck);}else{const categories=[...new Set(colourValues.map(v=>String(v)))];const palette=["#466d88","#b65b31","#8a7658","#6b6b7d","#54856a","#9b6685","#9a9a42","#3f8c91","#bd7b36","#6d8245","#805c8f","#b05d70"];const map=new Map(categories.map((v,i)=>[v,palette[i%palette.length]]));marker.color=colourValues.map(v=>map.get(String(v)));marker.line={width:0};const shown=categories.slice(0,12).map(v=>v+" "+map.get(v));colourDetail=(labels[ck]||ck)+" categories: "+shown.join("; ")+(categories.length>12?"; and "+(categories.length-12)+" more (palette repeats)":"");}hoverColour="<br>"+(labels[ck]||ck)+": %{customdata}";}
 const trace={type:"scattergl",mode:"markers",x:rows.map(o=>o[xk]),y:rows.map(o=>o[yk]),text:rows.map(o=>o.name||o.pdes||o.id),customdata:colourValues,marker,hovertemplate:"%{text}<br>"+(labels[xk]||xk)+": %{x}<br>"+(labels[yk]||yk)+": %{y}"+hoverColour+"<extra></extra>"};
