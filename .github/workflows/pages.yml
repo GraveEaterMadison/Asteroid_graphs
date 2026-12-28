@@ -60,6 +60,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Test Explorer orbital transforms
+        run: node tests/neo_worker.test.mjs
       - name: Install Playwright and offline astronomy libraries
         run: npm install --no-save playwright esbuild astronomy-engine@2.1.19 geomagnetism@0.2.0 three@0.170.0
       - name: Bundle local astronomy and WMM2025 models
