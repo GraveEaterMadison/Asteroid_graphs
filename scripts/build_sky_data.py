@@ -41,7 +41,7 @@ def observer(target, city):
     for row in rows:
         try:
             if target == "99942":
-                az,alt,mag=float(row[-3]),float(row[-2]),float(row[-1])
+                az,alt=float(row[-3]),float(row[-2])\n                try:\n                    mag=float(row[-1])\n                except ValueError:\n                    mag=None
             else:
                 az,alt=float(row[-2]),float(row[-1])
                 mag=None
