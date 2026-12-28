@@ -27,6 +27,8 @@ async function main(){
   await phone.locator("#object-search").fill(first.slice(0,Math.min(8,first.length)));await phone.waitForTimeout(200);await phone.locator("#search-results button").first().click();await phone.waitForTimeout(1000);
   await phone.locator("#search-toggle").click();
   await phone.screenshot({path:path.join(out,"explorer-phone-390.png"),fullPage:false});
+  fs.copyFileSync(path.join(out,"explorer-full-1280.png"),path.join(root,"explorer-desktop.png"));
+  fs.copyFileSync(path.join(out,"explorer-phone-390.png"),path.join(root,"explorer-phone.png"));
   console.log("Explorer screenshots saved: full 1280px, selected asteroid 1280px, phone 390px.");
  }finally{await browser.close();await new Promise(r=>server.close(r));}
 }
