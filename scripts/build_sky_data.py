@@ -30,9 +30,9 @@ def horizons_observer(target,city,epoch_utc,cache_dir,*,now=None):
  }
  payload,fetched=site_data.fetch_cached_json(site_data.HORIZONS_URL,params,cache_dir,now=now)
  result=payload.get("result","")
- if not isinstance(result,str) or "$SOE" not in result or "$EOE" not in result:
+ if not isinstance(result,str) or "$$SOE" not in result or "$$EOE" not in result:
   raise RuntimeError(f"Horizons returned no observer row for {target} at {city['name']}")
- header_line=next((line for line in result.split("$SOE",1)[0].splitlines()
+ header_line=next((line for line in result.split("$$SOE",1)[0].splitlines()
   if "Azi_(a-app)" in line and "Elev_(a-app)" in line),None)
  if not header_line:
   raise RuntimeError(f"Horizons azimuth/elevation headers missing for {city['name']}")
@@ -41,7 +41,7 @@ def horizons_observer(target,city,epoch_utc,cache_dir,*,now=None):
   az_i=headers.index("Azi_(a-app)");alt_i=headers.index("Elev_(a-app)")
  except ValueError as error:
   raise RuntimeError(f"Horizons observer columns not recognized for {city['name']}: {headers}") from error
- rows=list(csv.reader(io.StringIO(result.split("$SOE",1)[1].split("$EOE",1)[0].strip()),skipinitialspace=True))
+ rows=list(csv.reader(io.StringIO(result.split("$$SOE",1)[1].split("$$EOE",1)[0].strip()),skipinitialspace=True))
  parsed=None
  for row in rows:
   try:
