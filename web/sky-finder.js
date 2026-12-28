@@ -11,7 +11,8 @@
     const target=city.apophis;
     $("sky-bearing").textContent=compass(target.azimuth_deg)+" · "+target.azimuth_deg.toFixed(1)+"°";
     $("sky-altitude").textContent="Altitude "+target.altitude_deg.toFixed(1)+"° · "+(target.altitude_deg<0?"below horizon":"above horizon")+" at closest approach";
-    const moon=city.moon_calibration;\n    $("sky-moon-info").textContent=moon&&moon.available?"Moon calibration window: "+moon.date_utc+" UTC · "+compass(moon.azimuth_deg)+" "+moon.azimuth_deg.toFixed(1)+"° azimuth, altitude "+moon.altitude_deg.toFixed(1)+"°.":"No Moon calibration window: "+(moon&&moon.reason?moon.reason:"not available")+".";
+    const moon=city.moon_calibration;
+    $("sky-moon-info").textContent=moon&&moon.available?"Moon calibration window: "+moon.date_utc+" UTC · "+compass(moon.azimuth_deg)+" "+moon.azimuth_deg.toFixed(1)+"° azimuth, altitude "+moon.altitude_deg.toFixed(1)+"°.":"No Moon calibration window: "+(moon&&moon.reason?moon.reason:"not available")+".";
     updateArrow();
   }
   function updateArrow(){
@@ -58,7 +59,9 @@
   $("sky-check-moon").addEventListener("click",()=>{
     if(!city){$("sky-moon-result").textContent="Choose a reference city first.";return;}
     if(heading===null){$("sky-moon-result").textContent="Enable sensors and point the phone at the Moon first. The manual slider cannot measure sensor accuracy.";return;}
-    const moon=city.moon_calibration;\n    if(!moon||!moon.available){$("sky-moon-result").textContent="No usable Moon position is available for this location during the flyby window.";return;}\n    const error=Math.abs(((heading-moon.azimuth_deg+540)%360)-180);
+    const moon=city.moon_calibration;
+    if(!moon||!moon.available){$("sky-moon-result").textContent="No usable Moon position is available for this location during the flyby window.";return;}
+    const error=Math.abs(((heading-moon.azimuth_deg+540)%360)-180);
     $("sky-moon-result").textContent="Heading differs from the Moon azimuth at "+moon.date_utc+" UTC by "+error.toFixed(1)+"°. "+(error<=15?"Within 15° for this check.":"Recalibrate the compass away from magnetic interference and try again.");
   });
   fetch("sky-data.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("Sky ephemeris data unavailable");return r.json();}).then(json=>{
