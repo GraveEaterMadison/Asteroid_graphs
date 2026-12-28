@@ -45,14 +45,14 @@ async function main(){
   await phone.locator("#time-toggle").click();assert.equal(await phone.locator("#epoch-slider").isVisible(),true);await phone.locator("#time-toggle").click();
   p=await target(phone);await phone.touchscreen.tap(p.x,p.y);await phone.waitForFunction(()=>document.querySelector("#object-panel").classList.contains("open"));
   assert.equal((await phone.locator("#object-name").textContent()).trim(),p.name,"touch tap selects");
-  await phone.locator("#panel-close").tap();await phone.waitForTimeout(400);await closed(phone,"touch close must not select");
+  await phone.locator("#panel-close").tap();await phone.waitForTimeout(400);await closed(phone,"touch close must not select");await phone.locator("#reset-view").click();
   p=await target(phone);const cdp=await phone.context().newCDPSession(phone);
   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:p.x,y:p.y,id:11}]});
   await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:p.x+22,y:p.y+18,id:11}]});
-  await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await phone.waitForTimeout(150);await closed(phone,"touch drag must not select");
+  await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await phone.waitForTimeout(150);await closed(phone,"touch drag must not select");await phone.locator("#reset-view").click();
   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:p.x-22,y:p.y,id:21},{x:p.x+22,y:p.y,id:22}]});
   await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:p.x-38,y:p.y,id:21},{x:p.x+38,y:p.y,id:22}]});
-  await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await phone.waitForTimeout(150);await closed(phone,"two-finger pinch must not select");
+  await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await phone.waitForTimeout(150);await closed(phone,"two-finger pinch must not select");await phone.locator("#reset-view").click();
   p=await target(phone);await phone.touchscreen.tap(p.x,p.y);await phone.waitForFunction(()=>document.querySelector("#object-panel").classList.contains("open"));
   assert.equal((await phone.locator("#object-name").textContent()).trim(),p.name,"tap after drag and pinch still selects");
   await phone.locator("#panel-close").tap();await phone.waitForTimeout(400);await closed(phone,"panel stays closed after pinch and tap");
