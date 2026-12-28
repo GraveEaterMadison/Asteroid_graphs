@@ -46,13 +46,15 @@ jobs:
       - name: Build static data from JPL APIs
         run: python scripts/build_site_data.py --output-dir web --cache-dir .cache/jpl
       - name: Build static Sky Finder ephemerides from JPL Horizons
-        run: python scripts/build_sky_data.py --output web/sky-data.json
+        run: python scripts/build_sky_data.py --output web/sky-data.json --cache-dir .cache/jpl
       - name: Set up Node for mobile browser smoke test
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install Playwright
-        run: npm install --no-save playwright
+      - name: Install Playwright and offline astronomy libraries
+        run: npm install --no-save playwright esbuild astronomy-engine@2.1.19 geomagnetism@0.2.0
+      - name: Bundle local astronomy and WMM2025 models
+        run: npx esbuild web/sky-libraries-entry.js --bundle --format=iife --target=es2020 --outfile=web/sky-libraries.js
       - name: Install Chromium for mobile viewport test
         run: npx playwright install --with-deps chromium
       - name: Test site at a phone-sized viewport

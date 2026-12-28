@@ -67,7 +67,55 @@ async function main() {
       assert.ok(await page.locator("#sky-enable-sensors").count(), "sensor permission must be user-initiated");
       assert.equal(result.loadingDash, false, "the page must not show lone dash placeholders");
 
+
+      assert.ok(await page.evaluate(() => Boolean(window.SkyLibraries?.Astronomy && window.SkyLibraries?.geomagnetism)), "bundled libraries must load");
+      const mathChecks = await page.evaluate(() => {
+        const m = window.SkyFinderMath;
+        return {
+          magnetic:m.trueHeadingFromSensor({webkitCompassHeading:350},10),
+          absolute:m.trueHeadingFromSensor({absolute:true,alpha:270},0),
+          right:m.turnInstruction(10,350), left:m.turnInstruction(300,20),
+          tilt:m.tiltInstruction(30,10), rose:m.roseRotation(90), east:m.compass(90), moonBelow:m.moonVisibility(-2), moonAbove:m.moonVisibility(2), right90:m.turnInstruction(90,0), left40:m.turnInstruction(320,0),
+          covered:m.isCovered(200), outside:m.isCovered(200.1),
+          farCityKm:m.nearest(0,0,[{latitude:22.5726,longitude:88.3639}]).distance
+        };
+      });
+      assert.equal(mathChecks.magnetic,0);
+      assert.equal(mathChecks.absolute,90);
+      assert.equal(mathChecks.right,"Turn right 20°");
+      assert.equal(mathChecks.left,"Turn left 80°");
+      assert.equal(mathChecks.tilt,"Tilt phone up 20°");
+      assert.equal(mathChecks.rose,-90);
+      assert.equal(mathChecks.east,"E");
+      assert.equal(mathChecks.moonBelow,"below the horizon");
+      assert.equal(mathChecks.moonAbove,"above the horizon");
+      assert.equal(mathChecks.right90,"Turn right 90°");
+      assert.equal(mathChecks.left40,"Turn left 40°");
+      assert.equal(mathChecks.covered,true);
+      assert.equal(mathChecks.outside,false);
+      assert.ok(mathChecks.farCityKm>200);
+      const moonValidation=await page.evaluate(async()=>{
+        const d=await fetch("sky-data.json").then(r=>r.json());
+        return d.moon_validation.cities.map(c=>({
+          name:c.name,reference:c.moon,
+          calculated:window.SkyFinderMath.moonPosition(new Date(d.moon_validation.epoch_utc),c.latitude,c.longitude,c.altitude_m)
+        }));
+      });
+      assert.equal(moonValidation.length,3);
+      for(const item of moonValidation){
+        const azError=Math.abs(((item.calculated.azimuth_deg-item.reference.azimuth_deg+540)%360)-180);
+        const altError=Math.abs(item.calculated.altitude_deg-item.reference.altitude_deg);
+        assert.ok(azError<1.0,item.name+" Moon azimuth must agree with Horizons within 1 degree");
+        assert.ok(altError<1.0,item.name+" Moon altitude must agree with Horizons within 1 degree");
+      }
       if (width === 390) {
+        await page.context().grantPermissions(["geolocation"]);
+        await page.context().setGeolocation({latitude:0,longitude:0});
+        await page.locator("#sky-use-location").click();
+        await page.waitForFunction(() => document.querySelector("#sky-finder-status").textContent.includes("200 km away"));
+        assert.equal(await page.locator("#sky-compass").isVisible(),false,"outside-coverage locations must not show an arrow");
+        await page.locator("#city-select").selectOption("kolkata");
+        await page.waitForFunction(() => !document.querySelector("#sky-compass").hidden);
         await page.locator("#birthday-date").fill("2000-04-13");
         await page.locator("#birthday-search").click();
         const birthdayResult = await page.locator("#birthday-result").textContent();

@@ -97,7 +97,7 @@ function renderApophis(approach) {
   const distance = Number(approach.distance_km);
   if (!Number.isFinite(distance)) throw new Error("Apophis distance is not reported");
   document.getElementById("apophis-distance").textContent = formatNumber(distance) + " km";
-  const markerX = 205 + (distance / 42164) * 170;
+  const markerX = 405 + (distance / 42164) * 170;
   const marker = document.getElementById("apophis-marker");
   if (marker) marker.setAttribute("transform", "translate(" + markerX.toFixed(1) + ",230)");
   const leader = document.getElementById("apophis-leader");
