@@ -17,7 +17,10 @@ async function main(){
   const initial=await page.locator("#graph-summary").textContent();assert.match(initial,/plotted objects/);
   await page.locator("#preset").selectOption("moid");await page.waitForFunction(()=>document.querySelector("#x-field").value==="moid");
   assert.equal(await page.locator("#x-field").inputValue(),"moid");
-  await page.locator("#x-error").selectOption("sigma_a");await page.locator("#y-error").selectOption("H_sigma");
+  assert.match(await page.locator("#graph-summary").textContent(),/categories:/,"categorical colour field must be explained");
+  await page.locator("#colour-field").selectOption("H");await page.waitForTimeout(120);assert.match(await page.locator("#graph-summary").textContent(),/continuous colour scale/,"numeric colour field must use a continuous scale");
+  await page.locator("#x-field").selectOption("q");await page.locator("#y-field").selectOption("i");await page.waitForTimeout(120);assert.equal(await page.locator("#x-field").inputValue(),"q");assert.equal(await page.locator("#y-field").inputValue(),"i");
+  await page.locator("#preset").selectOption("orbit");await page.locator("#x-error").selectOption("sigma_a");await page.locator("#y-error").selectOption("sigma_e");
   await page.locator("#log-x").check();await page.locator("#log-y").check();
   const chart=await page.evaluate(()=>{const gd=document.querySelector("#workbench-plot.js-plotly-plot");return {x:gd.data[0].xaxis||null,ex:gd.data[0].error_x?.array?.length||0,ey:gd.data[0].error_y?.array?.length||0,layoutX:gd.layout.xaxis.type,layoutY:gd.layout.yaxis.type};});
   assert.equal(chart.layoutX,"log");assert.equal(chart.layoutY,"log");assert.ok(chart.ex>0,"X error bars must render from the selected uncertainty field");assert.ok(chart.ey>0,"Y error bars must render from the selected uncertainty field");
