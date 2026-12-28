@@ -6,7 +6,7 @@ from pathlib import Path
 import requests
 
 API="https://ssd-api.jpl.nasa.gov/sbdb_query.api"
-FIELDS="spkid,full_name,epoch,e,a,q,i,om,w,ma,ad,n,tp,per,H,diam,albedo,class"
+FIELDS="spkid,full_name,epoch,e,a,q,i,om,w,ma,ad,n,tp,per,H,diameter,albedo,class"
 PAGE_SIZE=1000
 RECORD=struct.Struct("<9d")
 LOG=logging.getLogger("neo_catalogue")
@@ -22,10 +22,11 @@ def fetch_rows(session=None,page_size=PAGE_SIZE):
     session=session or requests.Session()
     offset,rows,total=0,[],None
     while total is None or offset<total:
-        response=session.get(API,params={"sb-kind":"a","neo":"Y","fields":FIELDS,
+        response=session.get(API,params={"sb-kind":"a","sb-group":"neo","fields":FIELDS,
             "limit":page_size,"limit-from":offset},timeout=60,
             headers={"User-Agent":"Asteroid-graphs educational catalogue"})
-        response.raise_for_status()
+        if not response.ok:
+            raise RuntimeError(f"SBDB Query API HTTP {response.status_code}: {response.text[:1000]}")
         payload=response.json()
         if payload.get("error"): raise RuntimeError("SBDB Query API: "+str(payload["error"]))
         fields,data=payload.get("fields"),payload.get("data")
@@ -47,7 +48,7 @@ def build_catalogue(rows,output_dir,epoch_jd):
         epoch=number(row.get("epoch"))
         if any(v is None for v in vals) or epoch is None: continue
         vals[5]=(vals[5]+vals[6]*(epoch_jd-epoch))%360
-        h,diam=number(row.get("H")),number(row.get("diam"))
+        h,diam=number(row.get("H")),number(row.get("diameter"))
         binary.extend(RECORD.pack(*vals,h if h is not None else math.nan,
                                   diam if diam is not None else math.nan))
         metadata.append({"id":str(row.get("spkid") or ""),
