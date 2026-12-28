@@ -77,6 +77,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Test site at a phone-sized viewport
         run: node tests/mobile_smoke.mjs
+      - name: Test Explorer mouse and touch gestures
+        run: node tests/explorer_interactions.mjs
       - name: Capture Explorer screenshots at desktop and phone sizes
         run: node tests/explorer_screenshots.mjs
       - name: Upload Explorer screenshots
