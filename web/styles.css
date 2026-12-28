@@ -226,3 +226,21 @@ td:first-child { font-weight: 600; }
   .sky-compass-ring { width:min(48vw,190px); }
   .sky-compass-readout strong { font-size:18px; }
 }
+
+/* JPL Scout: an editorial observation board, not hazard cards. */
+.scout-summary { font-size:12px !important; color:var(--muted) !important; margin:0 0 12px !important; }
+.scout-board { border-top:1px solid var(--ink); }
+.scout-row { display:grid; grid-template-columns:minmax(150px,1.25fr) repeat(4,minmax(0,1fr)); gap:16px; align-items:center; padding:13px 0; border-bottom:1px solid var(--rule); }
+.scout-object { min-width:0; }
+.scout-object strong { display:block; font:600 20px "Source Serif 4",Georgia,serif; overflow-wrap:anywhere; }
+.scout-object small,.scout-metric small { display:block; color:var(--muted); font-size:10px; line-height:1.4; }
+.scout-metric strong { display:block; font:600 15px "IBM Plex Sans",Arial,sans-serif; font-variant-numeric:tabular-nums; }
+.scout-metric span { display:block; color:var(--muted); font-size:10px; letter-spacing:.04em; }
+.scout-empty { padding:18px 0; border-bottom:1px solid var(--rule); color:var(--muted); font-size:13px; }
+@media(max-width:600px) {
+ .scout-row { grid-template-columns:1fr 1fr; gap:8px 12px; padding:10px 0; }
+ .scout-object { grid-column:1 / -1; display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+ .scout-object strong { font-size:17px; }
+ .scout-metric strong { font-size:13px; }
+ .scout-metric span { font-size:9px; }
+}

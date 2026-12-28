@@ -248,6 +248,53 @@ function renderSentry(summary) {
   document.getElementById("sentry-detail").textContent = statements[status] || statements.unavailable;
 }
 
+function scoutValue(value, digits=1) {
+  return value === null || value === undefined || !Number.isFinite(Number(value))
+    ? "not estimated"
+    : new Intl.NumberFormat(undefined,{maximumFractionDigits:digits}).format(Number(value));
+}
+
+function renderScout(board) {
+  const summary=document.getElementById("scout-summary");
+  const root=document.getElementById("scout-board");
+  root.replaceChildren();
+  if (!board || board.available !== true) {
+    summary.textContent="The latest Scout update is unavailable.";
+    const empty=document.createElement("p");empty.className="scout-empty";
+    empty.textContent="JPL Scout data could not be retrieved for this build. The rest of the almanac remains available.";
+    root.append(empty);return;
+  }
+  const rows=Array.isArray(board.candidates)?board.candidates:[];
+  if (!rows.length) {
+    summary.textContent="JPL Scout currently reports no candidates on the confirmation page.";
+    const empty=document.createElement("p");empty.className="scout-empty";
+    empty.textContent="No unconfirmed objects are listed right now. Check again after the next hourly update.";
+    root.append(empty);return;
+  }
+  summary.textContent=(board.count ?? rows.length)+" candidates in the latest JPL Scout summary · "+rows.length+" shown";
+  rows.forEach(item=>{
+    const row=document.createElement("article");row.className="scout-row";
+    const object=document.createElement("div");object.className="scout-object";
+    const name=document.createElement("strong");name.textContent=item.designation||"Temporary designation unavailable";
+    const updated=document.createElement("small");updated.textContent=item.last_updated_utc?"Updated "+item.last_updated_utc+" UTC":"Update time not reported";
+    object.append(name,updated);row.append(object);
+    const metrics=[
+      ["OBSERVATIONS",scoutValue(item.observations,0),"reported measurements"],
+      ["BRIGHTNESS · V",scoutValue(item.brightness_vmag,1),"apparent magnitude"],
+      ["CLOSEST DISTANCE",item.closest_distance_km==null?"not estimated":scoutValue(item.closest_distance_km,0)+" km",item.closest_distance_ld==null?"no estimate supplied":scoutValue(item.closest_distance_ld,2)+" lunar distances"],
+      ["POSITION UNCERTAINTY",item.uncertainty_arcmin==null?"not reported":scoutValue(item.uncertainty_arcmin,2)+"′",item.uncertainty_next_day_arcmin==null?"one-day estimate not reported":scoutValue(item.uncertainty_next_day_arcmin,2)+"′ after one day"]
+    ];
+    metrics.forEach(([label,value,detail])=>{
+      const cell=document.createElement("div");cell.className="scout-metric";
+      const title=document.createElement("span");title.textContent=label;
+      const strong=document.createElement("strong");strong.textContent=value;
+      const small=document.createElement("small");small.textContent=detail;
+      cell.append(title,strong,small);row.append(cell);
+    });
+    root.append(row);
+  });
+}
+
 function renderUpdated(sources, generatedAt) {
   const latest = Object.values(sources || {}).map((source) => Date.parse(source.fetched_at))
     .filter(Number.isFinite).sort((a, b) => b - a)[0];
@@ -314,6 +361,7 @@ async function start() {
     renderCityViews(siteData.apophis.city_views);
     renderSize(siteData.apophis.approach, siteData.apophis.size_comparison);
     renderSentry(siteData.apophis.sentry_summary);
+    renderScout(siteData.scout);
     renderUpdated(siteData.sources, siteData.generated_at);
     document.getElementById("city-select").addEventListener("change", () =>
       renderCityViews(siteData.apophis.city_views));
@@ -324,6 +372,7 @@ async function start() {
           "Sharing failed: " + (error && error.message ? error.message : "unsupported browser");
       }));
   } catch (error) {
+    renderScout({available:false});
     document.getElementById("data-error").hidden = false;
     document.getElementById("approach-rows").innerHTML =
       '<tr><td colspan="4" class="empty-state">Verified data is not available right now.</td></tr>';

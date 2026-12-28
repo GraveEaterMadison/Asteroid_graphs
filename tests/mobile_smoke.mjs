@@ -54,6 +54,8 @@ async function main() {
         city: Boolean(document.querySelector("#city-select")),
         birthday: Boolean(document.querySelector("#birthday-date")),
         about: Boolean(document.querySelector("#about-title")),
+        scout: Boolean(document.querySelector("#scout-title")),
+        scoutRows: document.querySelectorAll("#scout-board .scout-row").length,
         loadingDash: [...document.querySelectorAll("body *")].some((node) =>
           node.children.length === 0 && node.textContent.trim() === "—")
       }));
@@ -62,8 +64,14 @@ async function main() {
       assert.match(result.localApproachDate, /Apr 14, 2029/, "India local date must be 14 April 2029");
       assert.ok(result.approachRows > 0, "the close-approach table should render");
       assert.equal(result.scaleRows, 10, "the distance scale should plot ten passes");
-      assert.ok(result.diagram && result.city && result.birthday && result.about);
+      assert.ok(result.diagram && result.city && result.birthday && result.about && result.scout);
       assert.ok(await page.locator("#sky-finder-title").count(), "Sky Finder should render");
+      assert.ok(result.scoutRows >= 0, "Scout board must render candidates or an empty state");
+      await page.evaluate(() => renderScout({available:true,count:0,candidates:[]}));
+      assert.match(await page.locator("#scout-board").textContent(), /No unconfirmed objects are listed right now/);
+      await page.evaluate(() => renderScout({available:true,count:1,candidates:[{designation:"TEST123",observations:4,brightness_vmag:21.4,closest_distance_km:384400,closest_distance_ld:1,uncertainty_arcmin:2.5,uncertainty_next_day_arcmin:3.1,last_updated_utc:"2026-12-28 12:00"}]}));
+      assert.equal(await page.locator("#scout-board .scout-row").count(),1);
+      assert.match(await page.locator("#scout-board").textContent(), /384,400 km/);
       assert.ok(await page.locator("#sky-enable-sensors").count(), "sensor permission must be user-initiated");
       assert.equal(result.loadingDash, false, "the page must not show lone dash placeholders");
 
