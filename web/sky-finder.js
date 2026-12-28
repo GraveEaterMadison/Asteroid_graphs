@@ -18,11 +18,12 @@
   function updateArrow(){
     if(!city)return;
     const bearing=city.apophis.azimuth_deg;
-    const activeHeading=sensorActive&&sensorHeading!==null?sensorHeading:manualHeading;\n    const delta=norm(bearing-activeHeading);
+    const activeHeading=sensorActive&&sensorHeading!==null?sensorHeading:manualHeading;
+    const delta=norm(bearing-activeHeading);
     const svg=document.querySelector(".sky-compass-ring svg");
     svg.style.transform="rotate("+delta+"deg)";
-    $("sky-manual-value").textContent=norm(heading===null?0:heading).toFixed(0)+"° · "+compass(heading===null?0:heading);
-    $("sky-manual-guidance").textContent=heading===null?"Manual view: arrow points to the target bearing relative to north.":"Turn "+compass(delta)+" ("+Math.round(delta)+"° clockwise) to face Apophis.";
+    $("sky-manual-value").textContent=norm(activeHeading).toFixed(0)+"° · "+compass(activeHeading);
+    $("sky-manual-guidance").textContent=sensorActive&&sensorHeading!==null?"Turn "+compass(delta)+" ("+Math.round(delta)+"° clockwise) to face Apophis.":"Manual view: arrow points to the target bearing relative to north.";
   }
   function selectCity(c,extra=""){
     city=c; render();
