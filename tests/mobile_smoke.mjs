@@ -129,8 +129,13 @@ async function main() {
         const birthdayResult = await page.locator("#birthday-result").textContent();
         assert.ok(birthdayResult && birthdayResult.length > 20, "birthday lookup should return a result");
       }
+      page.on("pageerror", error => console.error("Analysis page error:", error.stack || error.message));
+      page.on("console", message => { if (message.type() === "error") console.error("Analysis console:", message.text()); });
+      page.on("requestfailed", request => console.error("Analysis request failed:", request.url(), request.failure()?.errorText));
       await page.goto("http://127.0.0.1:" + address.port + "/analysis.html", { waitUntil: "networkidle" });
-      await page.waitForFunction(() => document.querySelector("#workbench-plot .js-plotly-plot"), { timeout: 30000 });
+      await page.waitForTimeout(1500);
+      const graphReady = await page.locator("#workbench-plot .js-plotly-plot").count();
+      if (!graphReady) throw new Error("Analysis graph missing; status=" + await page.locator("#analysis-status").textContent() + "; graph=" + await page.locator("#graph-summary").textContent());
       const analysis = await page.evaluate(() => ({
         plots: document.querySelectorAll("#workbench-plot .js-plotly-plot").length,
         status: document.querySelector("#analysis-status")?.textContent || "",
