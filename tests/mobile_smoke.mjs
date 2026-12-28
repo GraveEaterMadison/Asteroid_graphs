@@ -130,15 +130,15 @@ async function main() {
         assert.ok(birthdayResult && birthdayResult.length > 20, "birthday lookup should return a result");
       }
       await page.goto("http://127.0.0.1:" + address.port + "/analysis.html", { waitUntil: "networkidle" });
-      await page.waitForFunction(() => document.querySelectorAll(".js-plotly-plot").length === 3, { timeout: 30000 });
+      await page.waitForFunction(() => document.querySelector("#workbench-plot .js-plotly-plot"), { timeout: 30000 });
       const analysis = await page.evaluate(() => ({
-        plots: document.querySelectorAll(".js-plotly-plot").length,
+        plots: document.querySelectorAll("#workbench-plot .js-plotly-plot").length,
         status: document.querySelector("#analysis-status")?.textContent || "",
         documentWidth: document.documentElement.scrollWidth,
         viewportWidth: window.innerWidth
       }));
-      assert.equal(analysis.plots, 3, "Analysis must render all three Plotly charts");
-      assert.match(analysis.status, /catalogue objects/, "Analysis must report the loaded catalogue");
+      assert.equal(analysis.plots, 1, "Analysis workbench must render its configurable Plotly graph");
+      assert.match(analysis.status, /catalogue objects/, "Analysis must report the loaded catalogue");\n      assert.ok(await page.locator("#preset").count(), "Analysis must expose presets");\n      assert.ok(await page.locator("#export-csv").isEnabled(), "Analysis must enable CSV export");\n      assert.ok(await page.locator("#export-png").isEnabled(), "Analysis must enable PNG export");
       assert.equal(analysis.documentWidth, analysis.viewportWidth, "Analysis must not overflow horizontally");
       await page.close();
     }
