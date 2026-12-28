@@ -112,7 +112,7 @@ async function main() {
         await page.context().grantPermissions(["geolocation"]);
         await page.context().setGeolocation({latitude:0,longitude:0});
         await page.locator("#sky-use-location").click();
-        await page.waitForFunction(() => document.querySelector("#sky-finder-status").textContent.includes("200 km away"));
+        await page.waitForFunction(() => document.querySelector("#sky-finder-status").textContent.includes("finder doesn't cover"));
         assert.equal(await page.locator("#sky-compass").isVisible(),false,"outside-coverage locations must not show an arrow");
         await page.locator("#city-select").selectOption("kolkata");
         await page.waitForFunction(() => !document.querySelector("#sky-compass").hidden);
