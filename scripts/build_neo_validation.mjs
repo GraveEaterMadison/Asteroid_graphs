@@ -1,9 +1,21 @@
 import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
 import * as Astronomy from "astronomy-engine";
 
 const index=JSON.parse(fs.readFileSync("web/neo-index.json","utf8"));
 const binary=fs.readFileSync("web/neo-orbits.bin");
 const recordBytes=index.record_bytes;
+const validationCache=path.resolve(".cache/neo/validation");
+fs.mkdirSync(validationCache,{recursive:true});
+async function cachedJson(url,key){
+ const file=path.join(validationCache,crypto.createHash("sha256").update(key).digest("hex")+".json");
+ if(fs.existsSync(file)){try{return JSON.parse(fs.readFileSync(file,"utf8"));}catch{fs.rmSync(file,{force:true});}}
+ const response=await fetch(url);if(!response.ok)throw new Error("JPL validation HTTP "+response.status);
+ const payload=await response.json();if(payload.error)throw new Error("JPL validation: "+payload.error);
+ const temporary=file+".tmp";fs.writeFileSync(temporary,JSON.stringify(payload));fs.renameSync(temporary,file);
+ return payload;
+}
 const names=["Eros","Apophis","Bennu","Ryugu","Itokawa"];
 const selected=names.map(name=>{
  const i=index.objects.findIndex(o=>o.name.toLowerCase().includes(name.toLowerCase()));
@@ -12,15 +24,6 @@ const selected=names.map(name=>{
 });
 const jdToDate=jd=>new Date((jd-2440587.5)*86400000);
 const dates=[-180,0,180].map(deltaDays=>{const date=jdToDate(index.epoch_jd+deltaDays);date.setUTCHours(0,0,0,0);return {offset:(date.getTime()/86400000+2440587.5)-index.epoch_jd,date};});
-const details={};
-for(const item of selected){
- const params=new URLSearchParams({des:item.object.pdes,"phys-par":"1","ca-data":"1",discovery:"1","full-prec":"1"});
- const response=await fetch("https://ssd-api.jpl.nasa.gov/sbdb.api?"+params);
- if(!response.ok)throw new Error("SBDB detail HTTP "+response.status+" for "+item.name+": "+(await response.text()).slice(0,1000));
- const payload=await response.json();if(payload.error)throw new Error("SBDB detail: "+payload.error);
- details[item.object.id]={object:payload.object,orbit:payload.orbit,phys_par:payload.phys_par,ca_data:payload.ca_data,discovery:payload.discovery,orbit_defs:payload["orbit-defs"]};
-}
-fs.writeFileSync("web/neo-details.json",JSON.stringify(details,null,2)+"\n");
 const num=x=>Number(x);
 function parseVector(text){
  const body=text.split("$$SOE")[1]?.split("$$EOE")[0];if(!body)throw new Error("Horizons response has no vector rows");
@@ -31,8 +34,8 @@ function parseVector(text){
 async function horizons(spkid,date){
  const d=date.toISOString().slice(0,10),next=new Date(date.getTime()+86400000).toISOString().slice(0,10);
  const p=new URLSearchParams({format:"json",COMMAND:spkid==="399"?"'399'":"'DES= "+spkid+";'",OBJ_DATA:"'NO'",MAKE_EPHEM:"'YES'",EPHEM_TYPE:"'VECTORS'",CENTER:"'500@10'",START_TIME:"'"+d+"'",STOP_TIME:"'"+next+"'",STEP_SIZE:"'1 d'",REF_PLANE:"'ECLIPTIC'",OUT_UNITS:"'AU-D'",VEC_TABLE:"'2'"});
- const res=await fetch("https://ssd.jpl.nasa.gov/api/horizons.api?"+p);if(!res.ok)throw new Error("Horizons HTTP "+res.status);
- const json=await res.json();if(json.error)throw new Error("Horizons: "+json.error);return parseVector(json.result);
+ const url="https://ssd.jpl.nasa.gov/api/horizons.api?"+p;
+ const json=await cachedJson(url,"horizons:"+spkid+":"+d);return parseVector(json.result);
 }
 function asteroidState(i,dt){
  const v=new DataView(binary.buffer,binary.byteOffset+i*recordBytes,recordBytes),[a,e,inc,node,argp,m0,n]=Array.from({length:7},(_,k)=>v.getFloat64(k*8,true));
