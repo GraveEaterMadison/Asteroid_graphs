@@ -6,7 +6,7 @@ const source=fs.readFileSync("web/neo-worker.js","utf8");
 let handler,result;
 const sandbox={Math,Float32Array,DataView,ArrayBuffer,postMessage:(value)=>{result=value;}};
 sandbox.onmessage=(fn)=>{handler=fn;};
-vm.runInNewContext(source,sandbox);
+vm.runInNewContext(source,sandbox);handler=sandbox.onmessage;
 function run(elements,earthPosition=[.4,.5,.6]){
  const buffer=new ArrayBuffer(72),view=new DataView(buffer);
  [...elements,0,1,1].forEach((v,i)=>view.setFloat64(i*8,v,true));
