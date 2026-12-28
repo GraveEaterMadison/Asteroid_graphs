@@ -1,6 +1,6 @@
 const {THREE,OrbitControls}=window.ExplorerLibraries;
 const $=id=>document.getElementById(id), DEG=Math.PI/180, AU_DAY_KMS=1731.45683633;
-let index,buffer,worker,renderer,scene,camera,controls,points,earth,selected=-1,speeds,orbitLine,highlight,positions;
+let index,detailIndex={},buffer,worker,renderer,scene,camera,controls,points,earth,selected=-1,speeds,orbitLine,highlight,positions;
 const view=$("orbit-view"),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 function fmt(v,d=3){return Number.isFinite(v)?v.toLocaleString(undefined,{maximumFractionDigits:d}):"not measured";}
 function earthEcliptic(days){
@@ -79,6 +79,12 @@ function inspect(i,flyTo=true){
  for(const [label,val,unit] of fields){const row=document.createElement("div"),name=document.createElement("span"),value=document.createElement("strong");name.textContent=label;value.textContent=val==null||val===""?"not measured":String(val)+(unit?" "+unit:"");row.append(name,value);detail.append(row);}
  const all=document.createElement("details"),summary=document.createElement("summary");all.className="all-sbdb-fields";summary.textContent="All SBDB catalogue fields";all.append(summary);
  for(const [key,val] of Object.entries(o)){const row=document.createElement("div"),name=document.createElement("span"),value=document.createElement("strong");name.textContent=key;value.textContent=val==null||val===""?"not measured":String(val);row.append(name,value);all.append(row);}detail.append(all);
+ const deep=detailIndex[o.id];
+ const addSection=(title,items)=>{const box=document.createElement("section"),h=document.createElement("h3");h.textContent=title;box.append(h);if(!items||!items.length){const p=document.createElement("p");p.textContent="not measured";box.append(p);}else for(const item of items){const p=document.createElement("p");p.textContent=typeof item==="string"?item:Object.entries(item).map(([k,v])=>k+": "+(v==null?"not measured":v)).join(" · ");box.append(p);}detail.append(box);};
+ if(deep){addSection("Measured physical parameters",deep.phys_par?.map(v=>({parameter:v.name,value:v.value,uncertainty:v.sigma,units:v.units,reference:v.ref})));
+ addSection("Discovery data",deep.discovery?[deep.discovery]:[]);
+ addSection("Close approaches",deep.ca_data?.map(v=>({date:v.cd||v.jd,body:v.body,distance_au:v.dist,relative_speed_km_s:v.v_rel,uncertainty:v.sigma_t})));}else{addSection("Additional SBDB detail files",["not built for this object in this catalogue batch"]);}
+
  $("object-panel").classList.add("open");showOrbit(i);drawDistanceSpeed(i);
  if(flyTo){const dir=p.clone().normalize(),dist=Math.max(.22,Math.min(1.5,p.length()*.22));fly={target:p.clone(),camera:p.clone().add(dir.multiplyScalar(dist)).add(new THREE.Vector3(0,dist*.28,0)),started:performance.now()};}
  points.material.color.set("#ffb15c");points.material.size=4.4;
@@ -109,8 +115,8 @@ async function loadValidation(){
 }
 async function start(){
  try{
-  const [meta,raw]=await Promise.all([fetch("neo-index.json").then(r=>{if(!r.ok)throw Error("catalogue HTTP "+r.status);return r.json();}),fetch("neo-orbits.bin").then(r=>{if(!r.ok)throw Error("orbit data HTTP "+r.status);return r.arrayBuffer();})]);
-  index=meta;buffer=raw;$("catalogue-count").textContent=meta.count.toLocaleString()+" near-Earth asteroids · JPL SBDB";
+  const [meta,raw,deep]=await Promise.all([fetch("neo-index.json").then(r=>{if(!r.ok)throw Error("catalogue HTTP "+r.status);return r.json();}),fetch("neo-orbits.bin").then(r=>{if(!r.ok)throw Error("orbit data HTTP "+r.status);return r.arrayBuffer();}),fetch("neo-details.json").then(r=>{if(!r.ok)throw Error("detail data HTTP "+r.status);return r.json();})]);
+  index=meta;buffer=raw;detailIndex=deep;$("catalogue-count").textContent=meta.count.toLocaleString()+" near-Earth asteroids · JPL SBDB";
   init3D();worker=new Worker("neo-worker.js");worker.onmessage=e=>draw(e.data);worker.onerror=e=>$("catalogue-count").textContent="Orbital worker error: "+e.message;
   $("epoch-slider").addEventListener("input",runModel);$("object-search").addEventListener("input",search);runModel();
  }catch(error){$("catalogue-count").textContent="Catalogue unavailable";view.textContent="JPL catalogue unavailable: "+error.message;}
