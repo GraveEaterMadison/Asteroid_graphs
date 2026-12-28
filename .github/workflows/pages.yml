@@ -61,9 +61,10 @@ jobs:
         with:
           node-version: "22"
       - name: Install Playwright and offline astronomy libraries
-        run: npm install --no-save playwright esbuild astronomy-engine@2.1.19 geomagnetism@0.2.0
+        run: npm install --no-save playwright esbuild astronomy-engine@2.1.19 geomagnetism@0.2.0 three@0.170.0
       - name: Bundle local astronomy and WMM2025 models
         run: npx esbuild web/sky-libraries-entry.js --bundle --format=iife --target=es2020 --outfile=web/sky-libraries.js
+          npx esbuild web/explorer-libraries-entry.js --bundle --format=iife --target=es2020 --outfile=web/explorer-libraries.js
       - name: Install Chromium for mobile viewport test
         run: npx playwright install --with-deps chromium
       - name: Test site at a phone-sized viewport
