@@ -16,7 +16,51 @@ function localDateTime(iso, timeZone) {
   return new Intl.DateTimeFormat(undefined, options).format(date);
 }
 
+function renderApproachScale(rows) {
+  const plot = document.getElementById("approach-distance-plot");
+  plot.replaceChildren();
+  if (!Array.isArray(rows) || rows.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "chart-empty";
+    empty.textContent = "No upcoming approach distances were returned by JPL.";
+    plot.append(empty);
+    return;
+  }
+  const minDistance = 10000;
+  const maxDistance = 1000000;
+  const minLog = Math.log10(minDistance);
+  const maxLog = Math.log10(maxDistance);
+  rows.slice(0, 10).forEach((item) => {
+    const row = document.createElement("div");
+    row.className = "scale-row";
+    const name = document.createElement("span");
+    name.className = "scale-name";
+    name.textContent = item.name || item.designation || "Unnamed object";
+    const track = document.createElement("div");
+    track.className = "scale-track";
+    const value = document.createElement("span");
+    value.className = "scale-value";
+    const distance = Number(item.distance_km);
+    if (Number.isFinite(distance) && distance > 0) {
+      const position = Math.max(0, Math.min(100,
+        ((Math.log10(distance) - minLog) / (maxLog - minLog)) * 100));
+      const dot = document.createElement("i");
+      dot.style.left = position + "%";
+      dot.setAttribute("aria-hidden", "true");
+      track.append(dot);
+      track.setAttribute("aria-label", formatNumber(distance) + " kilometres from Earth's centre");
+      value.textContent = formatNumber(distance) + " km";
+    } else {
+      value.textContent = "not reported";
+      track.setAttribute("aria-label", "Distance not reported");
+    }
+    row.append(name, track, value);
+    plot.append(row);
+  });
+}
+
 function renderApproaches(rows) {
+  renderApproachScale(rows);
   const body = document.getElementById("approach-rows");
   if (!Array.isArray(rows) || rows.length === 0) {
     body.innerHTML = '<tr><td colspan="4" class="empty-state">JPL returned no upcoming records for this query.</td></tr>';
@@ -53,6 +97,20 @@ function renderApophis(approach) {
   const distance = Number(approach.distance_km);
   if (!Number.isFinite(distance)) throw new Error("Apophis distance is not reported");
   document.getElementById("apophis-distance").textContent = formatNumber(distance) + " km";
+  const markerX = 205 + (distance / 42164) * 170;
+  const marker = document.getElementById("apophis-marker");
+  if (marker) marker.setAttribute("transform", "translate(" + markerX.toFixed(1) + ",230)");
+  const leader = document.getElementById("apophis-leader");
+  if (leader) {
+    leader.setAttribute("x1", markerX.toFixed(1));
+    leader.setAttribute("x2", (markerX + 52).toFixed(1));
+  }
+  ["apophis-svg-kicker-1", "apophis-svg-kicker-2", "apophis-svg-distance"].forEach((id) => {
+    const label = document.getElementById(id);
+    if (label) label.setAttribute("x", (markerX + 62).toFixed(1));
+  });
+  const svgDistance = document.getElementById("apophis-svg-distance");
+  if (svgDistance) svgDistance.textContent = formatNumber(distance) + " km";
   document.getElementById("apophis-distance-detail").textContent =
     formatNumber(approach.distance_lunar, 2) + " lunar distances · " +
     formatNumber(approach.distance_au, 6) + " au";
@@ -79,7 +137,7 @@ function renderCityViews(views) {
   if (!city) {
     document.getElementById("city-local-time").textContent = "not available";
     document.getElementById("city-timezone").textContent = "No Horizons result for this city";
-    document.getElementById("city-direction").textContent = "—";
+    document.getElementById("city-direction").textContent = "not available";
     document.getElementById("city-altitude").textContent = "Sky position unavailable";
     document.getElementById("city-visibility-note").textContent =
       "Horizons did not return a usable observer ephemeris for this city.";
@@ -89,7 +147,7 @@ function renderCityViews(views) {
     localDateTime(siteData.apophis.approach.date_utc, city.timezone);
   document.getElementById("city-timezone").textContent = city.name + " · " + city.timezone;
   if (!city.available) {
-    document.getElementById("city-direction").textContent = "—";
+    document.getElementById("city-direction").textContent = "not available";
     document.getElementById("city-altitude").textContent = city.reason || "Sky position unavailable";
     document.getElementById("city-visibility-note").textContent =
       "No topocentric sky position was returned by JPL Horizons for this city.";
@@ -173,10 +231,21 @@ function renderSize(approach, comparison) {
 }
 
 function renderSentry(summary) {
-  document.getElementById("sentry-label").textContent =
-    summary && summary.label ? summary.label : "Status unavailable";
-  document.getElementById("sentry-detail").textContent =
-    summary && summary.detail ? summary.detail : "Check the official JPL Sentry record.";
+  const status = summary && summary.status ? summary.status : "unavailable";
+  const labels = {
+    removed: "Removed from monitoring",
+    listed: "Listed for monitoring",
+    no_solutions: "No current solutions",
+    unavailable: "Status unavailable"
+  };
+  const statements = {
+    removed: "JPL removed Apophis from its impact-risk monitoring table on 21 February 2021.",
+    listed: "JPL currently lists Apophis for impact monitoring; consult its record for dates and probabilities.",
+    no_solutions: "JPL currently reports no impact solutions for Apophis.",
+    unavailable: "JPL's current impact-monitoring status for Apophis is unavailable."
+  };
+  document.getElementById("sentry-label").textContent = labels[status] || labels.unavailable;
+  document.getElementById("sentry-detail").textContent = statements[status] || statements.unavailable;
 }
 
 function renderUpdated(sources, generatedAt) {
@@ -196,34 +265,36 @@ async function shareApophisCard() {
   canvas.width = 1200;
   canvas.height = 630;
   const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#07111f";
+  await document.fonts.ready;
+  ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.strokeStyle = "#85e0d0";
-  ctx.lineWidth = 5;
+  ctx.strokeStyle = "#171717";
+  ctx.lineWidth = 2;
   ctx.strokeRect(42, 42, 1116, 546);
-  ctx.fillStyle = "#85e0d0";
-  ctx.font = "bold 30px system-ui";
-  ctx.fillText("ASTEROID CLOSE WATCH", 88, 125);
-  ctx.fillStyle = "#edf4fb";
-  ctx.font = "bold 76px system-ui";
-  ctx.fillText("APOPHIS · 2029", 88, 245);
-  ctx.font = "42px system-ui";
-  ctx.fillText(localDateTime(approach.date_utc), 88, 330);
-  ctx.fillText(formatNumber(approach.distance_km) + " km from Earth's centre", 88, 405);
-  ctx.fillStyle = "#a7b8c9";
-  ctx.font = "26px system-ui";
-  ctx.fillText("A predicted safe flyby · NASA/JPL data · " + location.href, 88, 520);
+  ctx.fillStyle = "#171717";
+  ctx.font = "600 28px 'IBM Plex Sans', Arial, sans-serif";
+  ctx.fillText("THE ORBITAL ALMANAC", 88, 125);
+  ctx.fillStyle = "#171717";
+  ctx.font = "600 76px 'Source Serif 4', Georgia, serif";
+  ctx.fillText("Apophis passes Earth", 88, 245);
+  ctx.fillText("in April 2029", 88, 330);
+  ctx.fillStyle = "#c9501c";
+  ctx.font = "600 42px 'IBM Plex Sans', Arial, sans-serif";
+  ctx.fillText(formatNumber(approach.distance_km) + " km from Earth's centre", 88, 415);
+  ctx.fillStyle = "#5d5d5d";
+  ctx.font = "26px 'IBM Plex Sans', Arial, sans-serif";
+  ctx.fillText(localDateTime(approach.date_utc) + " · NASA/JPL data", 88, 520);
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
   if (!blob) throw new Error("Could not create share image");
   const file = new File([blob], "apophis-2029.png", { type: "image/png" });
-  const shareText = "Apophis's predicted 2029 close approach: " +
+  const shareText = "Apophis's closest approach in April 2029: " +
     localDateTime(approach.date_utc) + ", " + formatNumber(approach.distance_km) +
     " km from Earth's centre. NASA/JPL data: " + location.href;
   if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
-    await navigator.share({ title: "Apophis 2029", text: shareText, files: [file] });
+    await navigator.share({ title: "Apophis passes Earth in April 2029", text: shareText, files: [file] });
     status.textContent = "Share sheet opened.";
   } else if (navigator.share) {
-    await navigator.share({ title: "Apophis 2029", text: shareText, url: location.href });
+    await navigator.share({ title: "Apophis passes Earth in April 2029", text: shareText, url: location.href });
     status.textContent = "Share sheet opened.";
   } else if (navigator.clipboard && navigator.clipboard.writeText) {
     await navigator.clipboard.writeText(shareText);
@@ -256,6 +327,8 @@ async function start() {
     document.getElementById("data-error").hidden = false;
     document.getElementById("approach-rows").innerHTML =
       '<tr><td colspan="4" class="empty-state">Verified data is not available right now.</td></tr>';
+    document.getElementById("approach-distance-plot").textContent =
+      "The distance scale is unavailable because JPL data could not be loaded.";
     document.getElementById("data-updated").textContent =
       "Data update time: unavailable; no values have been estimated.";
   }

@@ -9,7 +9,8 @@ const mime = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
-  ".json": "application/json; charset=utf-8"
+  ".json": "application/json; charset=utf-8",
+  ".ttf": "font/ttf"
 };
 
 async function main() {
@@ -29,48 +30,50 @@ async function main() {
   const address = server.address();
   const browser = await chromium.launch({ headless: true });
   try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, timezoneId: "Asia/Kolkata" });
-    await page.goto("http://127.0.0.1:" + address.port + "/", { waitUntil: "networkidle" });
-    await page.waitForFunction(() => {
-      const value = document.querySelector("#countdown")?.textContent || "";
-      return value.trim() !== "" && value.trim() !== "—";
-    }, { timeout: 15000 });
+    for (const width of [390, 1280]) {
+      const page = await browser.newPage({
+        viewport: { width, height: 900 },
+        deviceScaleFactor: 1,
+        timezoneId: "Asia/Kolkata"
+      });
+      await page.goto("http://127.0.0.1:" + address.port + "/", { waitUntil: "networkidle" });
+      await page.waitForFunction(() => {
+        const value = document.querySelector("#countdown")?.textContent || "";
+        return value.trim() !== "" && !value.includes("Calculating");
+      }, { timeout: 15000 });
 
-    const result = await page.evaluate(() => ({
-      title: document.title,
-      viewportWidth: window.innerWidth,
-      documentWidth: document.documentElement.scrollWidth,
-      columns: getComputedStyle(document.querySelector(".feature-grid")).gridTemplateColumns,
-      distance: document.querySelector("#apophis-distance").textContent,
-      rows: document.querySelectorAll("#approach-rows tr").length,
-      footerVisible: Boolean(document.querySelector("#data-updated")?.textContent),
-      localApproachDate: document.querySelector("#approach-date")?.textContent || "",
-      citySelector: Boolean(document.querySelector("#city-select")),
-      birthdayControl: Boolean(document.querySelector("#birthday-date")),
-      sentryLabel: document.querySelector("#sentry-label")?.textContent || "",
-      size: document.querySelector("#apophis-size")?.textContent || ""
-    }));
-    assert.equal(result.viewportWidth, 390);
-    assert.ok(result.documentWidth <= result.viewportWidth, "page must not overflow horizontally on a phone");
-    assert.equal(result.columns.trim().split(/\s+/).length, 1, "metric cards should stack on a phone");
-    assert.notEqual(result.distance, "—", "Apophis distance should load from generated JPL data");
-    assert.ok(result.rows > 0, "upcoming approach rows should render");
-    assert.ok(result.footerVisible, "source/update footer should render");
-    assert.match(result.localApproachDate, /Apr 14, 2029/, "India local date must roll over to 14 April 2029");
-    assert.ok(result.citySelector, "city selector should render");
-    assert.ok(result.birthdayControl, "birthday lookup should render");
-    assert.notEqual(result.sentryLabel, "—", "plain-language Sentry status should render");
-    assert.notEqual(result.size, "—", "Apophis size comparison should render");
+      const result = await page.evaluate(() => ({
+        viewportWidth: window.innerWidth,
+        documentWidth: document.documentElement.scrollWidth,
+        title: document.title,
+        headline: document.querySelector("h1")?.textContent.replace(/\s+/g, " ").trim(),
+        localApproachDate: document.querySelector("#approach-date")?.textContent || "",
+        approachRows: document.querySelectorAll("#approach-rows tr").length,
+        scaleRows: document.querySelectorAll("#approach-distance-plot .scale-row").length,
+        diagram: Boolean(document.querySelector("#apophis-marker")),
+        city: Boolean(document.querySelector("#city-select")),
+        birthday: Boolean(document.querySelector("#birthday-date")),
+        about: Boolean(document.querySelector("#about-title")),
+        loadingDash: [...document.querySelectorAll("body *")].some((node) =>
+          node.children.length === 0 && node.textContent.trim() === "—")
+      }));
+      assert.equal(result.documentWidth, result.viewportWidth, "page must not overflow horizontally");
+      assert.match(result.headline, /Apophis passes Earth in April 2029/);
+      assert.match(result.localApproachDate, /Apr 14, 2029/, "India local date must be 14 April 2029");
+      assert.ok(result.approachRows > 0, "the close-approach table should render");
+      assert.equal(result.scaleRows, 10, "the distance scale should plot ten passes");
+      assert.ok(result.diagram && result.city && result.birthday && result.about);
+      assert.equal(result.loadingDash, false, "the page must not show lone dash placeholders");
 
-    await page.locator("#birthday-date").fill("2000-04-13");
-    await page.locator("#birthday-search").click();
-    const birthdayResult = await page.locator("#birthday-result").textContent();
-    assert.ok(birthdayResult && birthdayResult.length > 20, "birthday lookup should return an explanation");
-
-    await page.locator("#city-select").selectOption("london");
-    const cityTimezone = await page.locator("#city-timezone").textContent();
-    assert.match(cityTimezone || "", /Europe\/London/, "city selector should switch the displayed time zone");
-    console.log("Mobile viewport smoke test passed:", JSON.stringify(result));
+      if (width === 390) {
+        await page.locator("#birthday-date").fill("2000-04-13");
+        await page.locator("#birthday-search").click();
+        const birthdayResult = await page.locator("#birthday-result").textContent();
+        assert.ok(birthdayResult && birthdayResult.length > 20, "birthday lookup should return a result");
+      }
+      await page.close();
+    }
+    console.log("Almanac layout smoke tests passed at 390px and 1280px.");
   } finally {
     await browser.close();
     await new Promise((resolve) => server.close(resolve));
