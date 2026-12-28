@@ -138,7 +138,10 @@ async function main() {
         viewportWidth: window.innerWidth
       }));
       assert.equal(analysis.plots, 1, "Analysis workbench must render its configurable Plotly graph");
-      assert.match(analysis.status, /catalogue objects/, "Analysis must report the loaded catalogue");\n      assert.ok(await page.locator("#preset").count(), "Analysis must expose presets");\n      assert.ok(await page.locator("#export-csv").isEnabled(), "Analysis must enable CSV export");\n      assert.ok(await page.locator("#export-png").isEnabled(), "Analysis must enable PNG export");
+      assert.match(analysis.status, /catalogue objects/, "Analysis must report the loaded catalogue");
+      assert.ok(await page.locator("#preset").count(), "Analysis must expose presets");
+      assert.ok(await page.locator("#export-csv").isEnabled(), "Analysis must enable CSV export");
+      assert.ok(await page.locator("#export-png").isEnabled(), "Analysis must enable PNG export");
       assert.equal(analysis.documentWidth, analysis.viewportWidth, "Analysis must not overflow horizontally");
       await page.close();
     }
