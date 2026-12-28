@@ -14,9 +14,9 @@ const jdToDate=jd=>new Date((jd-2440587.5)*86400000);
 const dates=[-180,0,180].map(deltaDays=>{const date=jdToDate(index.epoch_jd+deltaDays);date.setUTCHours(0,0,0,0);return {offset:(date.getTime()/86400000+2440587.5)-index.epoch_jd,date};});
 const details={};
 for(const item of selected){
- const params=new URLSearchParams({spk:item.object.id,"phys-par":"1","ca-data":"1",discovery:"1","orbit-defs":"1",cov:"1","full-prec":"1"});
+ const params=new URLSearchParams({sstr:item.object.name,"phys-par":"1","ca-data":"1",discovery:"1","orbit-defs":"1","full-prec":"1"});
  const response=await fetch("https://ssd-api.jpl.nasa.gov/sbdb.api?"+params);
- if(!response.ok)throw new Error("SBDB detail HTTP "+response.status+" for "+item.name);
+ if(!response.ok)throw new Error("SBDB detail HTTP "+response.status+" for "+item.name+": "+(await response.text()).slice(0,1000));
  const payload=await response.json();if(payload.error)throw new Error("SBDB detail: "+payload.error);
  details[item.object.id]={object:payload.object,orbit:payload.orbit,phys_par:payload.phys_par,ca_data:payload.ca_data,discovery:payload.discovery,orbit_defs:payload["orbit-defs"]};
 }
