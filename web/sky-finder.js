@@ -1,7 +1,7 @@
 "use strict";
 (() => {
   const $ = (id) => document.getElementById(id);
-  let data=null, city=null, heading=null, sensorActive=false, lastOrientation=null;
+  let data=null, city=null, sensorHeading=null, manualHeading=0, sensorActive=false, lastOrientation=null;
   const compass=(deg)=>{const dirs=["N","NE","E","SE","S","SW","W","NW"];return dirs[Math.round((((deg%360)+360)%360)/45)%8];};
   const norm=(deg)=>((deg%360)+360)%360;
   const nearest=(lat,lon)=>data.cities.map(c=>({...c,distance:2*6371*Math.asin(Math.sqrt(Math.sin((lat-c.latitude)*Math.PI/360)**2+Math.cos(lat*Math.PI/180)*Math.cos(c.latitude*Math.PI/180)*Math.sin((lon-c.longitude)*Math.PI/360)**2))})).sort((a,b)=>a.distance-b.distance)[0];
@@ -18,7 +18,7 @@
   function updateArrow(){
     if(!city)return;
     const bearing=city.apophis.azimuth_deg;
-    const delta=heading===null?bearing:norm(bearing-heading);
+    const activeHeading=sensorActive&&sensorHeading!==null?sensorHeading:manualHeading;\n    const delta=norm(bearing-activeHeading);
     const svg=document.querySelector(".sky-compass-ring svg");
     svg.style.transform="rotate("+delta+"deg)";
     $("sky-manual-value").textContent=norm(heading===null?0:heading).toFixed(0)+"° · "+compass(heading===null?0:heading);
@@ -55,13 +55,13 @@
       selectCity(c,"nearest precomputed city, approximately "+Math.round(c.distance)+" km away");
     },(error)=>status("Location unavailable: "+error.message+". Choose a city manually."),{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
   });
-  $("sky-manual-heading").addEventListener("input",(event)=>{heading=Number(event.target.value);updateArrow();});
+  $("sky-manual-heading").addEventListener("input",(event)=>{sensorActive=false;sensorHeading=null;manualHeading=Number(event.target.value);updateArrow();});
   $("sky-check-moon").addEventListener("click",()=>{
     if(!city){$("sky-moon-result").textContent="Choose a reference city first.";return;}
-    if(heading===null){$("sky-moon-result").textContent="Enable sensors and point the phone at the Moon first. The manual slider cannot measure sensor accuracy.";return;}
+    if(!sensorActive||!lastOrientation||sensorHeading===null){$("sky-moon-result").textContent="Enable sensors and point the phone at the Moon first. The manual slider cannot measure sensor accuracy.";return;}
     const moon=city.moon_calibration;
     if(!moon||!moon.available){$("sky-moon-result").textContent="No usable Moon position is available for this location during the flyby window.";return;}
-    const error=Math.abs(((heading-moon.azimuth_deg+540)%360)-180);
+    const error=Math.abs(((sensorHeading-moon.azimuth_deg+540)%360)-180);
     $("sky-moon-result").textContent="Heading differs from the Moon azimuth at "+moon.date_utc+" UTC by "+error.toFixed(1)+"°. "+(error<=15?"Within 15° for this check.":"Recalibrate the compass away from magnetic interference and try again.");
   });
   fetch("sky-data.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("Sky ephemeris data unavailable");return r.json();}).then(json=>{
