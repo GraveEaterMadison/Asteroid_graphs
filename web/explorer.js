@@ -97,6 +97,16 @@ function search(){
  const q=$("object-search").value.trim().toLowerCase(),root=$("search-results");root.replaceChildren();if(!q)return;
  index.objects.map((o,i)=>({o,i})).filter(v=>(v.o.name+" "+v.o.id).toLowerCase().includes(q)).slice(0,15).forEach(({o,i})=>{const b=document.createElement("button");b.type="button";b.textContent=o.name;b.addEventListener("click",()=>{inspect(i,true);root.replaceChildren();$("object-search").value=o.name;});root.append(b);});
 }
+async function loadValidation(){
+ const root=$("validation-report");try{
+  const data=await fetch("neo-validation.json").then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json();});
+  root.replaceChildren();const details=document.createElement("details"),summary=document.createElement("summary");
+  summary.textContent="Horizons validation · "+data.samples.length+" vector comparisons";details.append(summary);
+  const note=document.createElement("p");note.textContent="JPL Horizons heliocentric J2000 ecliptic vectors. Errors are position (km) and velocity (km/s).";details.append(note);
+  const table=document.createElement("table");const head=document.createElement("tr");["Object","Date","Position error (km)","Speed error (km/s)"].forEach(t=>{const th=document.createElement("th");th.textContent=t;head.append(th);});table.append(head);
+  for(const s of data.samples){const tr=document.createElement("tr");[s.object,s.date.slice(0,10),fmt(s.position_error_km,1),fmt(s.speed_error_kms,4)].forEach(t=>{const td=document.createElement("td");td.textContent=t;tr.append(td);});table.append(tr);}details.append(table);root.append(details);
+ }catch(e){root.textContent="Horizons validation unavailable: "+e.message;}
+}
 async function start(){
  try{
   const [meta,raw]=await Promise.all([fetch("neo-index.json").then(r=>{if(!r.ok)throw Error("catalogue HTTP "+r.status);return r.json();}),fetch("neo-orbits.bin").then(r=>{if(!r.ok)throw Error("orbit data HTTP "+r.status);return r.arrayBuffer();})]);
@@ -107,4 +117,5 @@ async function start(){
 }
 const originalAnimate=animate;
 animate=function(){requestAnimationFrame(animate);if(fly){const t=Math.min(1,(performance.now()-fly.started)/900),s=t*t*(3-2*t);camera.position.lerpVectors(camera.position,fly.camera,.18);controls.target.lerp(fly.target,.18);if(t>=1)fly=null;}if(controls)controls.update();if(renderer)renderer.render(scene,camera);};
+loadValidation();
 start();
