@@ -67,7 +67,8 @@ jobs:
       - name: Compare five near-Earth asteroids and Earth with Horizons
         run: node scripts/build_neo_validation.mjs
       - name: Bundle local astronomy and WMM2025 models
-        run: npx esbuild web/sky-libraries-entry.js --bundle --format=iife --target=es2020 --outfile=web/sky-libraries.js
+        run: |
+          npx esbuild web/sky-libraries-entry.js --bundle --format=iife --target=es2020 --outfile=web/sky-libraries.js
           npx esbuild web/explorer-libraries-entry.js --bundle --format=iife --target=es2020 --outfile=web/explorer-libraries.js
       - name: Install Chromium for mobile viewport test
         run: npx playwright install --with-deps chromium
