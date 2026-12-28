@@ -15,6 +15,7 @@ function init3D(){
  camera=new THREE.PerspectiveCamera(48,view.clientWidth/view.clientHeight,.001,120);camera.position.set(0,1.8,6.5);
  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(view.clientWidth,view.clientHeight);view.replaceChildren(renderer.domElement);
  controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=.12;controls.maxDistance=80;controls.rotateSpeed=.65;controls.zoomSpeed=1.05;controls.target.set(0,0,0);
+ const canvas=renderer.domElement;canvas.addEventListener("pointerdown",gestureDown);canvas.addEventListener("pointermove",gestureMove);canvas.addEventListener("pointerup",gestureUp);canvas.addEventListener("pointercancel",gestureCancel);canvas.addEventListener("lostpointercapture",gestureCancel);
  scene.add(new THREE.AmbientLight(0xffffff,1.1));
  const sun=new THREE.Mesh(new THREE.SphereGeometry(.045,24,18),new THREE.MeshBasicMaterial({color:"#ffc76a"}));scene.add(sun);
  const glow=new THREE.PointLight("#ffc76a",3,12);scene.add(glow);
