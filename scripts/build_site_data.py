@@ -14,6 +14,9 @@ SBDB_URL = "https://ssd-api.jpl.nasa.gov/sbdb.api"
 HORIZONS_URL = "https://ssd.jpl.nasa.gov/api/horizons.api"
 AU_KM, AU_LD = 149_597_870.7, 389.173
 CACHE_TTL_SECONDS, TIMEOUT_SECONDS = 20 * 60 * 60, 45
+SCOUT_URL = "https://ssd-api.jpl.nasa.gov/scout.api"
+SCOUT_CACHE_TTL_SECONDS = 60 * 60
+LUNAR_DISTANCE_KM = 384400.0
 LOG = logging.getLogger("build_site_data")
 
 def utc_now():
@@ -23,7 +26,7 @@ def _cache_path(cache_dir: Path, url: str, params: dict[str, Any]) -> Path:
     key = json.dumps([url, params], sort_keys=True, separators=(",", ":")).encode()
     return cache_dir / (hashlib.sha256(key).hexdigest() + ".json")
 
-def fetch_cached_json(url, params, cache_dir, *, now=None, allow_removed=False):
+def fetch_cached_json(url, params, cache_dir, *, now=None, allow_removed=False, ttl_seconds=None):
     """Use fresh disk cache, otherwise make one synchronous JPL request."""
     now = now or utc_now()
     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -33,7 +36,8 @@ def fetch_cached_json(url, params, cache_dir, *, now=None, allow_removed=False):
             cached = json.loads(path.read_text(encoding="utf-8"))
             fetched_at = datetime.fromisoformat(cached["fetched_at"])
             age = (now - fetched_at).total_seconds()
-            if 0 <= age < CACHE_TTL_SECONDS:
+            ttl = CACHE_TTL_SECONDS if ttl_seconds is None else ttl_seconds
+            if 0 <= age < ttl:
                 return cached["payload"], fetched_at.isoformat()
         except (KeyError, ValueError, OSError, json.JSONDecodeError):
             pass
@@ -218,11 +222,58 @@ def parse_horizons_observer(result_text):
     return {"available": False, "reason": "Horizons observer row could not be parsed"}
 
 
+def normalize_scout_summary(payload):
+    """Normalize JPL Scout's unconfirmed-object summary for static display."""
+    signature = payload.get("signature") if isinstance(payload, dict) else None
+    if not isinstance(signature, dict) or "Scout" not in str(signature.get("source", "")):
+        raise ValueError("JPL Scout response signature is not recognized")
+    raw = payload.get("data", []) or []
+    if not isinstance(raw, list):
+        raise ValueError("JPL Scout data is not a list")
+    candidates = []
+    for row in raw:
+        if not isinstance(row, dict) or not row.get("objectName"):
+            continue
+        ld = _number(row.get("caDist"))
+        nobs = _number(row.get("nObs"))
+        candidates.append({
+            "designation": str(row["objectName"]),
+            "observations": int(nobs) if nobs is not None else None,
+            "observation_arc_hours": _number(row.get("arc")),
+            "brightness_vmag": _number(row.get("Vmag")),
+            "closest_distance_ld": ld,
+            "closest_distance_km": ld * LUNAR_DISTANCE_KM if ld is not None else None,
+            "uncertainty_arcmin": _number(row.get("unc")),
+            "uncertainty_next_day_arcmin": _number(row.get("uncP1")),
+            "last_updated_utc": row.get("lastRun"),
+        })
+    candidates.sort(key=lambda item: item["last_updated_utc"] or "", reverse=True)
+    try:
+        count = int(payload.get("count", len(candidates)))
+    except (TypeError, ValueError):
+        count = len(candidates)
+    return {"available": True, "count": count, "candidates": candidates}
+
+
+def fetch_scout_data(cache_dir: Path, *, now=None):
+    payload, fetched = fetch_cached_json(SCOUT_URL, {}, cache_dir, now=now,
+        ttl_seconds=SCOUT_CACHE_TTL_SECONDS)
+    result = normalize_scout_summary(payload)
+    result["fetched_at"] = fetched
+    return result, fetched
+
 def build_data(cache_dir: Path, *, now=None):
     """Fetch CAD, Sentry, SBDB and Horizons serially, using cached responses."""
     now = now or utc_now()
     today = now.date().isoformat()
     sources = {}
+    try:
+        scout, scout_fetched = fetch_scout_data(cache_dir, now=now)
+        sources["scout"] = {"url": SCOUT_URL, "fetched_at": scout_fetched}
+    except Exception as error:
+        LOG.warning("JPL Scout data unavailable: %s", error)
+        scout = {"available": False, "count": 0, "candidates": [], "fetched_at": None}
+        sources["scout"] = {"url": SCOUT_URL, "fetched_at": None}
     cad, fetched = fetch_cached_json(CAD_URL, {
         "body": "Earth", "kind": "a", "date-min": today, "date-max": "+365", "sort": "date",
         "limit": 10, "fullname": "true", "diameter": "true"
@@ -320,6 +371,7 @@ def build_data(cache_dir: Path, *, now=None):
         },
         "next_approaches": next_approaches,
         "birthday_approaches": birthday_approaches,
+        "scout": scout,
         "notes": {
             "cad_time_scale": "TDB",
             "utc_conversion": "TDB converted to UTC using the standard periodic TDB-TT correction and latest known TAI-UTC offset; future leap seconds are unknown",
