@@ -8,11 +8,11 @@ A free, mobile-first public information site built from NASA/JPL Solar System Dy
 
 https://graveeatermadison.github.io/Asteroid_graphs/
 
-The GitHub Pages workflow builds a fresh static data file and deploys it as a Pages artifact. Generated API data is not committed to Git, and visitors' browsers do not call JPL APIs.
+The GitHub Pages workflow builds static data files and deploys them as a Pages artifact. Generated catalogue files are used by the Explorer and Analysis pages; visitors' browsers do not call JPL APIs. Generated API data is not committed to Git, and visitors' browsers do not call JPL APIs.
 
 ## Features
 
-- Apophis countdown and closest-approach distance.
+- Apophis countdown and closest-approach distance.\n- Interactive Analysis page with Plotly.js plots of orbital shape, MOID and inclination distributions.
 - JPL TDB event time converted to UTC and displayed in the visitor's local time zone.
 - City selector with topocentric azimuth, elevation and apparent magnitude from JPL Horizons for Kolkata, Delhi, Mumbai, London, New York, Tokyo and Sydney.
 - Birthday-week asteroid lookup against the next five years of preloaded JPL CAD records. Only the calendar month/day is used; the entered date stays in the browser. The feed is limited to the first 1,000 records.
@@ -57,6 +57,6 @@ python -m http.server 8000 --directory web
 
 Open http://localhost:8000/. Generated \`web/data.json\` and \`.cache\` files are ignored by Git.
 
-## Existing analysis tools
+## Explorer detail coverage\n\nThe near-Earth catalogue includes a resumable detail queue. Each scheduled build fetches a small batch of individual SBDB records serially, caches successful responses in GitHub Actions cache, and republishes the merged detail index. Objects whose detailed record has not yet been fetched are labelled “not loaded”; absent source measurements are labelled separately.\n\n## Existing analysis tools
 
 The repository retains the original asteroid/exoplanet analysis scripts and leakage-safe regression example. Plot labels prioritize the ten smallest lunar-distance approaches, and model pipelines are written only when \`--save\` is passed.
