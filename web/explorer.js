@@ -20,7 +20,7 @@ function init3D(){
  earth=new THREE.Mesh(new THREE.SphereGeometry(.018,18,12),new THREE.MeshBasicMaterial({color:"#5bb7ef"}));scene.add(earth);
  addPlanetOrbit(.387,"MERCURY","#786e68");addPlanetOrbit(.723,"VENUS","#b9a17a");addPlanetOrbit(1,"EARTH","#397fa8");addPlanetOrbit(1.524,"MARS","#a85e4b");
  const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.BufferAttribute(new Float32Array(0),3));
- points=new THREE.Points(geometry,new THREE.PointsMaterial({color:"#ff895c",size:3.3,sizeAttenuation:false}));points.frustumCulled=false;scene.add(points);
+ points=new THREE.Points(geometry,new THREE.PointsMaterial({color:"#ff895c",size:2.1,sizeAttenuation:false}));points.frustumCulled=false;scene.add(points);
  renderer.domElement.addEventListener("pointerup",pick);
  new ResizeObserver(()=>{if(!renderer)return;camera.aspect=view.clientWidth/Math.max(view.clientHeight,1);camera.updateProjectionMatrix();renderer.setSize(view.clientWidth,view.clientHeight);}).observe(view);
  $("back-all").addEventListener("click",backAll);$("panel-close").addEventListener("click",backAll);
@@ -85,8 +85,9 @@ function inspect(i,flyTo=true){
  addSection("Discovery data",deep.discovery?[deep.discovery]:[]);
  addSection("Close approaches",deep.ca_data?.map(v=>({date:v.cd||v.jd,body:v.body,distance_au:v.dist,relative_speed_km_s:v.v_rel,uncertainty:v.sigma_t})));}else{addSection("Additional SBDB detail files",["not built for this object in this catalogue batch"]);}
 
+ if(!highlight){highlight=new THREE.Group();const marker=new THREE.Mesh(new THREE.SphereGeometry(.014,20,16),new THREE.MeshBasicMaterial({color:"#fff2a8"}));const halo=new THREE.Mesh(new THREE.RingGeometry(.025,.032,48),new THREE.MeshBasicMaterial({color:"#fff2a8",side:THREE.DoubleSide,transparent:true,opacity:.95}));highlight.add(marker,halo);scene.add(highlight);}highlight.position.copy(p);
  $("object-panel").classList.add("open");showOrbit(i);drawDistanceSpeed(i);
- if(flyTo){const dir=p.clone().normalize(),dist=Math.max(.22,Math.min(1.5,p.length()*.22));fly={target:p.clone(),camera:p.clone().add(dir.multiplyScalar(dist)).add(new THREE.Vector3(0,dist*.28,0)),started:performance.now()};}
+ if(flyTo){const dir=p.clone().normalize(),dist=Math.max(.09,Math.min(.28,p.length()*.09));fly={target:p.clone(),camera:p.clone().add(dir.multiplyScalar(dist)).add(new THREE.Vector3(0,dist*.22,0)),started:performance.now()};}
  points.material.color.set("#ffb15c");points.material.size=4.4;
 }
 function drawDistanceSpeed(i){
@@ -98,7 +99,7 @@ function drawDistanceSpeed(i){
  plot(dist,maxD,"#69b9ef");plot(spd,maxS,"#ffad69");
  ctx.font="11px sans-serif";ctx.fillStyle="#9eb2cb";ctx.fillText("−365 d",24,canvas.height-6);ctx.fillText("+365 d",canvas.width-68,canvas.height-6);ctx.fillStyle="#69b9ef";ctx.fillText("Distance AU",24,14);ctx.fillStyle="#ffad69";ctx.fillText("Speed km/s",120,14);
 }
-function backAll(){selected=-1;$("object-panel").classList.remove("open");if(orbitLine){scene.remove(orbitLine);orbitLine.geometry.dispose();orbitLine=null;}fly={target:new THREE.Vector3(),camera:new THREE.Vector3(0,1.8,6.5),started:performance.now()};points.material.color.set("#ff895c");points.material.size=3.3;}
+function backAll(){selected=-1;$("object-panel").classList.remove("open");if(highlight){scene.remove(highlight);highlight=null;}if(orbitLine){scene.remove(orbitLine);orbitLine.geometry.dispose();orbitLine=null;}fly={target:new THREE.Vector3(),camera:new THREE.Vector3(0,1.8,6.5),started:performance.now()};points.material.color.set("#ff895c");points.material.size=2.1;}
 function search(){
  const q=$("object-search").value.trim().toLowerCase(),root=$("search-results");root.replaceChildren();if(!q)return;
  index.objects.map((o,i)=>({o,i})).filter(v=>(v.o.name+" "+v.o.id).toLowerCase().includes(q)).slice(0,15).forEach(({o,i})=>{const b=document.createElement("button");b.type="button";b.textContent=o.name;b.addEventListener("click",()=>{inspect(i,true);root.replaceChildren();$("object-search").value=o.name;});root.append(b);});
