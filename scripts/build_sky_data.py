@@ -1,6 +1,6 @@
 """Build cached offline Horizons positions for Sky Finder."""
 from __future__ import annotations
-import argparse,json,logging
+import argparse,csv,io,json,logging
 from datetime import datetime,timezone
 from pathlib import Path
 import sys
@@ -29,9 +29,30 @@ def horizons_observer(target,city,epoch_utc,cache_dir,*,now=None):
   "QUANTITIES":"'4,20,23'","ANG_FORMAT":"DEG","CSV_FORMAT":"YES","TIME_DIGITS":"SECONDS",
  }
  payload,fetched=site_data.fetch_cached_json(site_data.HORIZONS_URL,params,cache_dir,now=now)
- parsed=site_data.parse_horizons_observer(payload.get("result",""))
- if not parsed.get("available"):
-  raise RuntimeError(f"Horizons returned no usable {target} observer position for {city['name']}: {parsed.get('reason')}")
+ result=payload.get("result","")
+ if not isinstance(result,str) or "$SOE" not in result or "$EOE" not in result:
+  raise RuntimeError(f"Horizons returned no observer row for {target} at {city['name']}")
+ header_line=next((line for line in result.split("$SOE",1)[0].splitlines()
+  if "Azi_(a-app)" in line and "Elev_(a-app)" in line),None)
+ if not header_line:
+  raise RuntimeError(f"Horizons azimuth/elevation headers missing for {city['name']}")
+ headers=[v.strip() for v in next(csv.reader([header_line],skipinitialspace=True))]
+ try:
+  az_i=headers.index("Azi_(a-app)");alt_i=headers.index("Elev_(a-app)")
+ except ValueError as error:
+  raise RuntimeError(f"Horizons observer columns not recognized for {city['name']}: {headers}") from error
+ rows=list(csv.reader(io.StringIO(result.split("$SOE",1)[1].split("$EOE",1)[0].strip()),skipinitialspace=True))
+ parsed=None
+ for row in rows:
+  try:
+   az,alt=float(row[az_i]),float(row[alt_i])
+   if 0<=az<360 and -90<=alt<=90:
+    parsed={"available":True,"date_utc":row[0].strip(),"azimuth_deg":az,"altitude_deg":alt,"apparent_magnitude":None}
+    break
+  except (ValueError,IndexError):
+   continue
+ if parsed is None:
+  raise RuntimeError(f"Horizons observer row could not be parsed for {city['name']}")
  parsed["fetched_at"]=fetched
  return parsed
 
