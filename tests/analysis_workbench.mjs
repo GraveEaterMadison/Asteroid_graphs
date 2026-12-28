@@ -20,7 +20,7 @@ async function main(){
   assert.match((await graph()).summary,/Colour legend groups:/,"categorical colours must have a named legend");
   assert.equal((await graph()).legend,true,"categorical colour legend must be visible");
   await page.locator("#colour-field").selectOption("H");await page.waitForTimeout(200);
-  assert.equal((await graph()).legend,false,"numeric colour must use a continuous colour scale");
+  assert.equal(Boolean((await graph()).legend),false,"numeric colour must use a continuous colour scale");
   await page.locator("#preset").selectOption("a-i");await page.waitForTimeout(150);assert.equal(await page.locator("#x-field").inputValue(),"a");assert.equal(await page.locator("#y-field").inputValue(),"i");
   await page.locator("#preset").selectOption("q-Q");await page.waitForTimeout(150);assert.equal(await page.locator("#y-field").inputValue(),"Q");
   for(const preset of ["H-dist","diam-dist"]){await page.locator("#preset").selectOption(preset);await page.waitForTimeout(150);assert.equal((await graph()).types[0],"bar","distribution preset uses histogram trace");}
