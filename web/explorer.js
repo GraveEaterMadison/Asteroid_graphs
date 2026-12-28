@@ -62,7 +62,11 @@ function asteroidState(i,days){
  Math.sin(W)*Math.sin(I)*X+Math.cos(W)*Math.sin(I)*Y);
 }
 function showOrbit(i){
- if(orbitLine)scene.remove(orbitLine);const pts=[];for(let k=0;k<=240;k++)pts.push(asteroidState(i,k/240*365.256));
+ if(orbitLine){scene.remove(orbitLine);orbitLine.geometry.dispose();}
+ const o=index.objects[i]||{},period=Number(o.per)>0?Number(o.per):(Number(o.n)>0?360/Number(o.n):null);
+ if(!Number.isFinite(period)||period<=0){orbitLine=null;return;}
+ const pts=[],samples=Math.max(360,Math.min(2400,Math.ceil(period/2)));
+ for(let k=0;k<=samples;k++)pts.push(asteroidState(i,k/samples*period));
  orbitLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:"#ffb15f",transparent:true,opacity:.85}));scene.add(orbitLine);
 }
 let fly=null;
@@ -80,10 +84,11 @@ function inspect(i,flyTo=true){
  const all=document.createElement("details"),summary=document.createElement("summary");all.className="all-sbdb-fields";summary.textContent="All SBDB catalogue fields";all.append(summary);
  for(const [key,val] of Object.entries(o)){const row=document.createElement("div"),name=document.createElement("span"),value=document.createElement("strong");name.textContent=key;value.textContent=val==null||val===""?"not measured":String(val);row.append(name,value);all.append(row);}detail.append(all);
  const deep=detailIndex[o.id];
- const addSection=(title,items)=>{const box=document.createElement("section"),h=document.createElement("h3");h.textContent=title;box.append(h);if(!items||!items.length){const p=document.createElement("p");p.textContent="not measured";box.append(p);}else for(const item of items){const p=document.createElement("p");p.textContent=typeof item==="string"?item:Object.entries(item).map(([k,v])=>k+": "+(v==null?"not measured":v)).join(" · ");box.append(p);}detail.append(box);};
- if(deep){addSection("Measured physical parameters",deep.phys_par?.map(v=>({parameter:v.name,value:v.value,uncertainty:v.sigma,units:v.units,reference:v.ref})));
- addSection("Discovery data",deep.discovery?[deep.discovery]:[]);
- addSection("Close approaches",deep.ca_data?.map(v=>({date:v.cd||v.jd,body:v.body,distance_au:v.dist,relative_speed_km_s:v.v_rel,uncertainty:v.sigma_t})));}else{addSection("Additional SBDB detail files",["not built for this object in this catalogue batch"]);}
+ const addSection=(title,items)=>{const box=document.createElement("section"),h=document.createElement("h3");h.textContent=title;box.append(h);if(!items||!items.length){const p=document.createElement("p");p.textContent="not loaded";box.append(p);}else for(const item of items){const p=document.createElement("p");p.textContent=typeof item==="string"?item:Object.entries(item).map(([k,v])=>k+": "+(v==null?"not measured":Array.isArray(v)?v.join(", "):typeof v==="object"?JSON.stringify(v):v)).join(" · ");box.append(p);}detail.append(box);};
+ const closeBox=$("close-approach-data"),discoveryBox=$("discovery-data");
+ closeBox.textContent=deep?(deep.ca_data?.length?deep.ca_data.map(v=>[v.cd||v.jd,v.body,v.dist!=null?v.dist+" AU":null,v.v_rel!=null?v.v_rel+" km/s":null].filter(Boolean).join(" · ")).join("\n"):"No close-approach records returned by SBDB."):"not loaded";
+ discoveryBox.textContent=deep?(deep.discovery?Object.entries(deep.discovery).filter(([,v])=>v!=null&&v!=="").map(([k,v])=>k+": "+v).join(" · "):"No discovery record returned by SBDB."):"not loaded";
+ if(deep)addSection("Measured physical parameters",deep.phys_par?.map(v=>({parameter:v.name,value:v.value,uncertainty:v.sigma,units:v.units,reference:v.ref})));else addSection("Additional SBDB detail files",["not loaded"]);
 
  if(!highlight){highlight=new THREE.Group();const marker=new THREE.Mesh(new THREE.SphereGeometry(.0012,20,16),new THREE.MeshBasicMaterial({color:"#fff2a8"}));const halo=new THREE.Mesh(new THREE.RingGeometry(.0022,.0028,48),new THREE.MeshBasicMaterial({color:"#fff2a8",side:THREE.DoubleSide,transparent:true,opacity:.95}));highlight.add(marker,halo);scene.add(highlight);}highlight.position.copy(p);
  $("object-panel").classList.add("open");showOrbit(i);drawDistanceSpeed(i);
@@ -92,12 +97,16 @@ function inspect(i,flyTo=true){
 }
 function drawDistanceSpeed(i){
  const canvas=$("distance-speed-chart"),ctx=canvas.getContext("2d");if(!ctx)return;
- const dist=[],spd=[];for(let d=-365;d<=365;d+=10){const p=asteroidState(i,d),p2=asteroidState(i,d+.05);dist.push(p.length());spd.push(p.distanceTo(p2)/.05*AU_DAY_KMS);}
- ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#0c1422";ctx.fillRect(0,0,canvas.width,canvas.height);
- const maxD=Math.max(...dist)*1.05,maxS=Math.max(...spd)*1.05;
- const plot=(arr,max,color)=>{ctx.beginPath();arr.forEach((v,j)=>{const x=24+j/(arr.length-1)*(canvas.width-48),y=canvas.height-24-v/max*(canvas.height-48);j?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();};
- plot(dist,maxD,"#69b9ef");plot(spd,maxS,"#ffad69");
- ctx.font="11px sans-serif";ctx.fillStyle="#9eb2cb";ctx.fillText("−365 d",24,canvas.height-6);ctx.fillText("+365 d",canvas.width-68,canvas.height-6);ctx.fillStyle="#69b9ef";ctx.fillText("Distance AU",24,14);ctx.fillStyle="#ffad69";ctx.fillText("Speed km/s",120,14);
+ const o=index.objects[i]||{},period=Number(o.per)>0?Number(o.per):(Number(o.n)>0?360/Number(o.n):365.256),half=Math.max(30,Math.min(5000,period/2));
+ const days=[],sun=[],earthDistance=[],speed=[];
+ for(let d=-half;d<=half+1e-8;d+=Math.max(1,period/120)){const p=asteroidState(i,d),p2=asteroidState(i,d+.05),ev=new THREE.Vector3(...earthEcliptic(d));days.push(d);sun.push(p.length());earthDistance.push(p.distanceTo(ev));speed.push(p.distanceTo(p2)/.05*AU_DAY_KMS);}
+ const w=canvas.width,h=canvas.height,L=54,R=48,T=30,B=40,pw=w-L-R,ph=h-T-B,maxAU=Math.max(...sun,...earthDistance)*1.08,maxSpeed=Math.max(...speed)*1.08,ticks=4;
+ ctx.clearRect(0,0,w,h);ctx.fillStyle="#0c1422";ctx.fillRect(0,0,w,h);ctx.font="10px sans-serif";ctx.lineWidth=1;ctx.strokeStyle="#33445b";ctx.fillStyle="#aebdd0";
+ for(let t=0;t<=ticks;t++){const y=T+ph-t/ticks*ph;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.textAlign="right";ctx.fillText((maxAU*t/ticks).toFixed(2),L-7,y+3);ctx.textAlign="left";ctx.fillText((maxSpeed*t/ticks).toFixed(1),w-R+7,y+3);}
+ for(const f of [0,.25,.5,.75,1]){const x=L+f*pw;ctx.beginPath();ctx.moveTo(x,T+ph);ctx.lineTo(x,T+ph+4);ctx.stroke();ctx.textAlign="center";ctx.fillText(((f-.5)*period).toFixed(0),x,T+ph+17);}
+ const plot=(arr,max,color)=>{ctx.beginPath();arr.forEach((v,j)=>{const x=L+j/(arr.length-1)*pw,y=T+ph-v/max*ph;j?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();};
+ plot(sun,maxAU,"#69b9ef");plot(earthDistance,maxAU,"#b8d98b");plot(speed,maxSpeed,"#ffad69");
+ ctx.textAlign="left";ctx.fillStyle="#69b9ef";ctx.fillText("Sun distance (AU)",L,15);ctx.fillStyle="#b8d98b";ctx.fillText("Earth distance (AU)",L+145,15);ctx.fillStyle="#ffad69";ctx.fillText("Speed (km/s)",L+300,15);ctx.fillStyle="#aebdd0";ctx.textAlign="center";ctx.fillText("Time from catalogue epoch (days)",L+pw/2,h-5);
 }
 function backAll(){selected=-1;$("object-panel").classList.remove("open");if(highlight){scene.remove(highlight);highlight=null;}if(orbitLine){scene.remove(orbitLine);orbitLine.geometry.dispose();orbitLine=null;}fly={target:new THREE.Vector3(),camera:new THREE.Vector3(0,1.8,6.5),started:performance.now()};points.material.color.set("#ff895c");points.material.size=2.1;}
 function search(){
@@ -116,7 +125,7 @@ async function loadValidation(){
 }
 async function start(){
  try{
-  const [meta,raw,deep]=await Promise.all([fetch("neo-index.json").then(r=>{if(!r.ok)throw Error("catalogue HTTP "+r.status);return r.json();}),fetch("neo-orbits.bin").then(r=>{if(!r.ok)throw Error("orbit data HTTP "+r.status);return r.arrayBuffer();}),fetch("neo-details.json").then(r=>{if(!r.ok)throw Error("detail data HTTP "+r.status);return r.json();})]);
+  const [meta,raw,deep]=await Promise.all([fetch("neo-index.json").then(r=>{if(!r.ok)throw Error("catalogue HTTP "+r.status);return r.json();}),fetch("neo-orbits.bin").then(r=>{if(!r.ok)throw Error("orbit data HTTP "+r.status);return r.arrayBuffer();}),fetch("neo-details.json").then(r=>r.ok?r.json():{})]);
   index=meta;buffer=raw;detailIndex=deep;$("catalogue-count").textContent=meta.count.toLocaleString()+" near-Earth asteroids · JPL SBDB";
   init3D();worker=new Worker("neo-worker.js");worker.onmessage=e=>draw(e.data);worker.onerror=e=>$("catalogue-count").textContent="Orbital worker error: "+e.message;
   $("epoch-slider").addEventListener("input",runModel);$("object-search").addEventListener("input",search);runModel();
