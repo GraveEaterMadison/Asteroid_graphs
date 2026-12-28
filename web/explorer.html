@@ -11,7 +11,8 @@
 <header class="explorer-bar"><a href="index.html">← THE ORBITAL ALMANAC</a><strong>NEAR-EARTH ASTEROID EXPLORER</strong><span id="catalogue-count">Loading JPL catalogue…</span></header>
 <main class="explorer-shell">
 <div id="orbit-view" aria-label="Interactive three-dimensional solar system"><div class="orbit-loading">Preparing orbital positions…</div></div>
-<div class="mobile-controls" aria-label="Explorer controls"><button id="search-toggle" type="button" aria-controls="search-panel" aria-expanded="false">Search</button><button id="time-toggle" type="button" aria-controls="time-panel" aria-expanded="false">Time</button><button id="reset-view" type="button">Reset view</button></div>\n<div id="search-panel" class="hud hud-search"><label for="object-search">FIND OBJECT</label><input id="object-search" type="search" placeholder="Name or designation" autocomplete="off"><div id="search-results" role="listbox"></div></div>
+<div class="mobile-controls" aria-label="Explorer controls"><button id="search-toggle" type="button" aria-controls="search-panel" aria-expanded="false">Search</button><button id="time-toggle" type="button" aria-controls="time-panel" aria-expanded="false">Time</button><button id="reset-view" type="button">Reset view</button></div>
+<div id="search-panel" class="hud hud-search"><label for="object-search">FIND OBJECT</label><input id="object-search" type="search" placeholder="Name or designation" autocomplete="off"><div id="search-results" role="listbox"></div></div>
 <div id="time-panel" class="hud hud-time"><label for="epoch-slider">TIME</label><input id="epoch-slider" type="range" min="-365" max="365" value="0"><output id="epoch-label">Catalogue epoch</output></div>
 <div class="hud hud-help"><span>DRAG TO ROTATE · WHEEL / PINCH TO ZOOM · SELECT AN ASTEROID</span><button id="reset-view-desktop" type="button">Reset view</button></div>
 <aside id="object-panel" class="object-panel" aria-live="polite" aria-label="Asteroid details">
@@ -23,7 +24,8 @@
 </div>
 <div class="size-section"><h2>Size scale</h2><div id="size-illustration" role="img" aria-label="Illustrative asteroid size"> <span>illustration</span></div><p id="size-caption">No measured size available.</p></div>
 <div id="detail-fields" class="detail-fields"></div><section class="distance-graph"><h2>Distance and speed over time</h2><canvas id="distance-speed-chart" width="720" height="220" aria-label="Calculated heliocentric distance and speed graph"></canvas><p>Two-body calculated values; not measured ephemerides. The orbit spans one complete osculating period; the graph spans one period centred on the catalogue epoch.</p></section><section class="approach-list"><h2>Close approaches</h2><p id="close-approach-data">not loaded</p></section><section class="discovery-data"><h2>Discovery</h2><p id="discovery-data">not loaded</p></section>
-<p class="method-note">Orbital positions are two-body calculations from JPL SBDB osculating elements. Earth is calculated with astronomy-engine in the J2000 ecliptic frame. This is an educational visualisation, not an orbit determination or hazard assessment.</p>\n<details class="accuracy-section"><summary>About accuracy</summary><div id="validation-report" aria-live="polite"><p>Horizons validation is being loaded.</p></div></details>
+<p class="method-note">Orbital positions are two-body calculations from JPL SBDB osculating elements. Earth is calculated with astronomy-engine in the J2000 ecliptic frame. This is an educational visualisation, not an orbit determination or hazard assessment.</p>
+<details class="accuracy-section"><summary>About accuracy</summary><div id="validation-report" aria-live="polite"><p>Horizons validation is being loaded.</p></div></details>
 </aside>
 <div id="point-hover" class="point-hover" role="status" hidden></div>
 </main>

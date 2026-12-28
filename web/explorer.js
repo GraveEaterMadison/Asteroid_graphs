@@ -1,6 +1,7 @@
 const {THREE,OrbitControls}=window.ExplorerLibraries;
 const $=id=>document.getElementById(id), DEG=Math.PI/180, AU_DAY_KMS=1731.45683633;
-let index,detailIndex={},buffer,worker,renderer,scene,camera,controls,points,earth,selected=-1,speeds,orbitLine,highlight,positions;\nconst activePointers=new Map();let invalidGesture=false,gestureStartedAt=0,gesturePointerType="",gestureButton=-1;
+let index,detailIndex={},buffer,worker,renderer,scene,camera,controls,points,earth,selected=-1,speeds,orbitLine,highlight,positions;
+const activePointers=new Map();let invalidGesture=false,gestureStartedAt=0,gesturePointerType="",gestureButton=-1;
 const view=$("orbit-view"),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 function fmt(v,d=3){return Number.isFinite(v)?v.toLocaleString(undefined,{maximumFractionDigits:d}):"not measured";}
 function earthEcliptic(days){
@@ -23,7 +24,10 @@ function init3D(){
  points=new THREE.Points(geometry,new THREE.PointsMaterial({color:"#ff895c",size:2.1,sizeAttenuation:false}));points.frustumCulled=false;scene.add(points);
 
  new ResizeObserver(()=>{if(!renderer)return;camera.aspect=view.clientWidth/Math.max(view.clientHeight,1);camera.updateProjectionMatrix();renderer.setSize(view.clientWidth,view.clientHeight);}).observe(view);
- $("back-all").addEventListener("click",backAll);$("panel-close").addEventListener("click",backAll);\n $("panel-close").addEventListener("pointerdown",ev=>ev.stopPropagation());$("panel-close").addEventListener("click",ev=>ev.stopPropagation());\n $("reset-view").addEventListener("click",resetView);$("reset-view-desktop").addEventListener("click",resetView);\n $("search-toggle").addEventListener("click",()=>toggleMobileControl("search"));$("time-toggle").addEventListener("click",()=>toggleMobileControl("time"));
+ $("back-all").addEventListener("click",backAll);$("panel-close").addEventListener("click",backAll);
+ $("panel-close").addEventListener("pointerdown",ev=>ev.stopPropagation());$("panel-close").addEventListener("click",ev=>ev.stopPropagation());
+ $("reset-view").addEventListener("click",resetView);$("reset-view-desktop").addEventListener("click",resetView);
+ $("search-toggle").addEventListener("click",()=>toggleMobileControl("search"));$("time-toggle").addEventListener("click",()=>toggleMobileControl("time"));
  animate();
 }
 function addPlanetOrbit(radius,label,color){
