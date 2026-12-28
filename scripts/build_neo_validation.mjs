@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import Astronomy from "astronomy-engine";
+import * as Astronomy from "astronomy-engine";
 
 const index=JSON.parse(fs.readFileSync("web/neo-index.json","utf8"));
 const binary=fs.readFileSync("web/neo-orbits.bin");
