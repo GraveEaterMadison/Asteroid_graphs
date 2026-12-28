@@ -13,17 +13,16 @@ function state(r,dt){
  const vx=-a*Math.sin(E)*edot, vy=a*root*Math.cos(E)*edot;
  const O=node*DEG,I=inc*DEG,W=argp*DEG;
  const cO=Math.cos(O),sO=Math.sin(O),cI=Math.cos(I),sI=Math.sin(I),cW=Math.cos(W),sW=Math.sin(W);
- const A=[cO*cW-sO*sW*cI,-cO*sW-sO*cW*cI,sO*sI];
- const B=[sO*cW+cO*sW*cI,-sO*sW+cO*cW*cI,-cO*sI];
+ const A=[cO*cW-sO*sW*cI,sO*cW+cO*sW*cI,sW*sI];
+ const B=[-cO*sW-sO*cW*cI,-sO*sW+cO*cW*cI,cW*sI];
  const p=[A[0]*x+B[0]*y,A[1]*x+B[1]*y,A[2]*x+B[2]*y];
  const v=[A[0]*vx+B[0]*vy,A[1]*vx+B[1]*vy,A[2]*vx+B[2]*vy];
  return {p,v};
 }
 onmessage=e=>{
- const {buffer,offsetDays}=e.data, view=new DataView(buffer), count=buffer.byteLength/RECORD_BYTES;
+ const {buffer,offsetDays,earthPosition}=e.data, view=new DataView(buffer), count=buffer.byteLength/RECORD_BYTES;
  const positions=new Float32Array(count*3), speeds=new Float32Array(count);
- const earthAngle=offsetDays*0.9856076686*DEG;
- const earth=[Math.cos(earthAngle),Math.sin(earthAngle),0];
+ const earth=Array.isArray(earthPosition)&&earthPosition.length===3?earthPosition:[NaN,NaN,NaN];
  for(let j=0;j<count;j++){
   const r=[];for(let k=0;k<7;k++)r.push(view.getFloat64(j*RECORD_BYTES+k*8,true));
   const s=state(r,offsetDays),q=j*3;
