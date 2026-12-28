@@ -1,6 +1,6 @@
 const {THREE,OrbitControls}=window.ExplorerLibraries;
 const $=id=>document.getElementById(id), DEG=Math.PI/180, AU_DAY_KMS=1731.45683633;
-let index,detailIndex={},buffer,worker,renderer,scene,camera,controls,points,earth,selected=-1,speeds,orbitLine,highlight,positions;
+let index,detailIndex={},buffer,worker,renderer,scene,camera,controls,points,earth,selected=-1,speeds,orbitLine,highlight,positions;\nconst activePointers=new Map();let invalidGesture=false,gestureStartedAt=0,gesturePointerType="",gestureButton=-1;
 const view=$("orbit-view"),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 function fmt(v,d=3){return Number.isFinite(v)?v.toLocaleString(undefined,{maximumFractionDigits:d}):"not measured";}
 function earthEcliptic(days){
@@ -21,9 +21,9 @@ function init3D(){
  addPlanetOrbit(.387,"MERCURY","#786e68");addPlanetOrbit(.723,"VENUS","#b9a17a");addPlanetOrbit(1,"EARTH","#397fa8");addPlanetOrbit(1.524,"MARS","#a85e4b");
  const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.BufferAttribute(new Float32Array(0),3));
  points=new THREE.Points(geometry,new THREE.PointsMaterial({color:"#ff895c",size:2.1,sizeAttenuation:false}));points.frustumCulled=false;scene.add(points);
- renderer.domElement.addEventListener("pointerup",pick);
+
  new ResizeObserver(()=>{if(!renderer)return;camera.aspect=view.clientWidth/Math.max(view.clientHeight,1);camera.updateProjectionMatrix();renderer.setSize(view.clientWidth,view.clientHeight);}).observe(view);
- $("back-all").addEventListener("click",backAll);$("panel-close").addEventListener("click",backAll);
+ $("back-all").addEventListener("click",backAll);$("panel-close").addEventListener("click",backAll);\n $("panel-close").addEventListener("pointerdown",ev=>ev.stopPropagation());$("panel-close").addEventListener("click",ev=>ev.stopPropagation());\n $("reset-view").addEventListener("click",resetView);$("reset-view-desktop").addEventListener("click",resetView);\n $("search-toggle").addEventListener("click",()=>toggleMobileControl("search"));$("time-toggle").addEventListener("click",()=>toggleMobileControl("time"));
  animate();
 }
 function addPlanetOrbit(radius,label,color){
@@ -43,14 +43,70 @@ function draw(r){
  earth.position.set(...r.earth);
  if(selected>=0)inspect(selected,false);
 }
-function pick(ev){
- if(!positions)return;const rect=renderer.domElement.getBoundingClientRect();let best=-1,bestPx=18;
+function nearestPoint(clientX,clientY,maxPixels=18){
+ if(!positions||!camera||!renderer)return -1;
+ const rect=renderer.domElement.getBoundingClientRect();let best=-1,bestPx=maxPixels;
  for(let i=0;i<positions.length/3;i++){
   const v=new THREE.Vector3(positions[i*3],positions[i*3+1],positions[i*3+2]).project(camera);
-  if(v.z< -1||v.z>1)continue;const x=rect.left+(v.x+1)*.5*rect.width,y=rect.top+(1-v.y)*.5*rect.height;
-  const d=Math.hypot(ev.clientX-x,ev.clientY-y);if(d<bestPx){bestPx=d;best=i;}
+  if(v.z< -1||v.z>1)continue;
+  const x=rect.left+(v.x+1)*.5*rect.width,y=rect.top+(1-v.y)*.5*rect.height,d=Math.hypot(clientX-x,clientY-y);
+  if(d<bestPx){bestPx=d;best=i;}
  }
- if(best>=0)inspect(best,true);
+ return best;
+}
+function pick(ev){const best=nearestPoint(ev.clientX,ev.clientY);if(best>=0)inspect(best,true);}
+function gestureDown(ev){
+ if(ev.pointerType==="mouse"&&ev.button!==0){invalidGesture=true;return;}
+ if(activePointers.size===0){invalidGesture=false;gestureStartedAt=performance.now();gesturePointerType=ev.pointerType;gestureButton=ev.button;}
+ else invalidGesture=true;
+ activePointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY,type:ev.pointerType});
+ if(activePointers.size!==1)invalidGesture=true;
+}
+function gestureMove(ev){
+ const start=activePointers.get(ev.pointerId);
+ if(start){
+  const threshold=start.type==="touch"?10:6;
+  if(Math.hypot(ev.clientX-start.x,ev.clientY-start.y)>=threshold)invalidGesture=true;
+ }
+ if(ev.pointerType==="mouse"&&activePointers.size===0)showPointHover(ev);
+}
+function gestureUp(ev){
+ const start=activePointers.get(ev.pointerId);
+ if(!start)return;
+ const threshold=start.type==="touch"?10:6;
+ const moved=Math.hypot(ev.clientX-start.x,ev.clientY-start.y);
+ const duration=performance.now()-gestureStartedAt;
+ const onePointer=activePointers.size===1;
+ const leftButton=start.type!=="mouse"||gestureButton===0;
+ const tap=!invalidGesture&&onePointer&&leftButton&&duration<400&&moved<threshold&&start.type===gesturePointerType;
+ activePointers.delete(ev.pointerId);
+ if(activePointers.size===0){
+  if(tap)pick(ev);
+  invalidGesture=false;gestureButton=-1;
+ }
+}
+function gestureCancel(ev){if(activePointers.has(ev.pointerId)){activePointers.delete(ev.pointerId);invalidGesture=true;}if(activePointers.size===0){invalidGesture=false;gestureButton=-1;}}
+function showPointHover(ev){
+ const label=$("point-hover"),i=nearestPoint(ev.clientX,ev.clientY,22);
+ if(i<0){label.hidden=true;return;}
+ const rect=view.getBoundingClientRect(),obj=index.objects[i]||{};
+ label.textContent=obj.name||obj.pdes||"Unnamed asteroid";
+ label.style.left=(ev.clientX-rect.left+12)+"px";label.style.top=(ev.clientY-rect.top+12)+"px";label.hidden=false;
+}
+function resetView(){
+ selected=-1;fly=null;
+ camera.position.set(0,1.8,6.5);camera.zoom=1;camera.updateProjectionMatrix();
+ controls.target.set(0,0,0);controls.update();
+ if(highlight){scene.remove(highlight);highlight=null;}
+ if(orbitLine){scene.remove(orbitLine);orbitLine.geometry.dispose();orbitLine=null;}
+ $("object-panel").classList.remove("open");points.material.color.set("#ff895c");points.material.size=2.1;
+}
+function toggleMobileControl(which){
+ const isSearch=which==="search",panel=$(isSearch?"search-panel":"time-panel"),button=$(isSearch?"search-toggle":"time-toggle");
+ const opening=!panel.classList.contains("is-open");
+ $("search-panel").classList.remove("is-open");$("time-panel").classList.remove("is-open");
+ $("search-toggle").setAttribute("aria-expanded","false");$("time-toggle").setAttribute("aria-expanded","false");
+ if(opening){panel.classList.add("is-open");button.setAttribute("aria-expanded","true");if(isSearch)$("object-search").focus();}
 }
 function asteroidState(i,days){
  const v=new DataView(buffer),base=i*72,el=[];for(let k=0;k<7;k++)el.push(v.getFloat64(base+k*8,true));
@@ -117,11 +173,9 @@ function search(){
 async function loadValidation(){
  const root=$("validation-report");try{
   const data=await fetch("neo-validation.json").then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json();});
-  root.replaceChildren();const details=document.createElement("details"),summary=document.createElement("summary");
-  summary.textContent="Horizons validation · "+data.samples.length+" vector comparisons";details.append(summary);
-  const note=document.createElement("p");note.textContent="JPL Horizons heliocentric J2000 ecliptic vectors. Errors are position (km) and velocity (km/s).";details.append(note);
-  const table=document.createElement("table");const head=document.createElement("tr");["Object","Date","Position error (km)","Speed error (km/s)"].forEach(t=>{const th=document.createElement("th");th.textContent=t;head.append(th);});table.append(head);
-  for(const s of data.samples){const tr=document.createElement("tr");[s.object,s.date.slice(0,10),fmt(s.position_error_km,1),fmt(s.speed_error_kms,4)].forEach(t=>{const td=document.createElement("td");td.textContent=t;tr.append(td);});table.append(tr);}details.append(table);root.append(details);
+  root.replaceChildren();const note=document.createElement("p");note.textContent="JPL Horizons heliocentric J2000 ecliptic vectors. Errors are position (km) and velocity (km/s). "+data.samples.length+" vector comparisons.";root.append(note);
+  const table=document.createElement("table"),head=document.createElement("tr");["Object","Date","Position error (km)","Speed error (km/s)"].forEach(t=>{const th=document.createElement("th");th.textContent=t;head.append(th);});table.append(head);
+  for(const s of data.samples){const tr=document.createElement("tr");[s.object,s.date.slice(0,10),fmt(s.position_error_km,1),fmt(s.speed_error_kms,4)].forEach(t=>{const td=document.createElement("td");td.textContent=t;tr.append(td);});table.append(tr);}root.append(table);
  }catch(e){root.textContent="Horizons validation unavailable: "+e.message;}
 }
 async function start(){
