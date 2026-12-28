@@ -52,7 +52,7 @@ def build_catalogue(rows,output_dir,epoch_jd):
         binary.extend(RECORD.pack(*vals,h if h is not None else math.nan,
                                   diam if diam is not None else math.nan))
         metadata.append({"id":str(row.get("spkid") or ""),
-          "name":str(row.get("full_name") or row.get("spkid") or "Unnamed asteroid"),
+          "name":str(row.get("full_name") or row.get("spkid") or "Unnamed asteroid"),"diameter_km":diam,
           **{key:(number(row.get(key)) if key in {"e","a","q","i","om","w","ma","ad","n","tp","per","moid","sigma_e","sigma_a","sigma_q","sigma_i","sigma_om","sigma_w","sigma_tp","sigma_ma","sigma_per","sigma_n","sigma_ad","data_arc","rms","H","G","H_sigma","diameter","diameter_sigma","GM","density","rot_per","albedo","BV","UB","IR"} else row.get(key))
              for key in ("class","neo","pha","orbit_id","equinox","soln_date","producer","first_obs","last_obs","n_obs_used","condition_code","extent","pole","spec_T","spec_B","e","a","q","i","om","w","ma","ad","n","tp","per","moid","sigma_e","sigma_a","sigma_q","sigma_i","sigma_om","sigma_w","sigma_tp","sigma_ma","sigma_per","sigma_n","sigma_ad","data_arc","rms","H","G","H_sigma","diameter","diameter_sigma","GM","density","rot_per","albedo","BV","UB","IR")}})
     (output_dir/"neo-orbits.bin").write_bytes(binary)
