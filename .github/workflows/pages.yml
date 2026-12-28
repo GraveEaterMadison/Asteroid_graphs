@@ -41,10 +41,19 @@ jobs:
           key: jpl-api-cache-${{ github.run_id }}
           restore-keys: |
             jpl-api-cache-
+      - name: Restore weekly near-Earth catalogue
+        uses: actions/cache@v4
+        with:
+          path: .cache/neo
+          key: neo-catalogue-${{ github.run_id }}
+          restore-keys: |
+            neo-catalogue-
       - name: Run tests
         run: python -m pytest -q
       - name: Build static data from JPL APIs
         run: python scripts/build_site_data.py --output-dir web --cache-dir .cache/jpl
+      - name: Build or reuse weekly near-Earth asteroid catalogue
+        run: python scripts/build_neo_catalogue.py --output-dir web --cache-dir .cache/neo
       - name: Build static Sky Finder ephemerides from JPL Horizons
         run: python scripts/build_sky_data.py --output web/sky-data.json --cache-dir .cache/jpl
       - name: Set up Node for mobile browser smoke test
