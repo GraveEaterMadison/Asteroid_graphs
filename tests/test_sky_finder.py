@@ -4,7 +4,7 @@ from scripts import build_sky_data
 
 def test_sky_horizons_request_uses_shared_cache(monkeypatch,tmp_path):
  now=datetime(2026,12,28,12,tzinfo=timezone.utc);seen=[]
- payload={"result":"$$SOE\n2026-Dec-28 12:00, 1, 2, 123.4, 45.6, 0\n$$EOE"}
+ payload={"result":"Date, dummy, Azi_(a-app), Elev_(a-app), APmag\n$SOE\n2026-Dec-28 12:00, 1, 123.4, 45.6, 0\n$EOE"}
  def fake(url,params,cache_dir,*,now=None):
   seen.append((url,params,cache_dir));return payload,now.isoformat()
  monkeypatch.setattr(build_sky_data.site_data,"fetch_cached_json",fake)
