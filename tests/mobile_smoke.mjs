@@ -134,10 +134,10 @@ async function main() {
       page.on("requestfailed", request => console.error("Analysis request failed:", request.url(), request.failure()?.errorText));
       await page.goto("http://127.0.0.1:" + address.port + "/analysis.html", { waitUntil: "networkidle" });
       await page.waitForTimeout(1500);
-      const graphReady = await page.locator("#workbench-plot .js-plotly-plot").count();
+      const graphReady = await page.locator("#workbench-plot.js-plotly-plot").count();
       if (!graphReady) throw new Error("Analysis graph missing; status=" + await page.locator("#analysis-status").textContent() + "; graph=" + await page.locator("#graph-summary").textContent());
       const analysis = await page.evaluate(() => ({
-        plots: document.querySelectorAll("#workbench-plot .js-plotly-plot").length,
+        plots: document.querySelectorAll("#workbench-plot.js-plotly-plot").length,
         status: document.querySelector("#analysis-status")?.textContent || "",
         documentWidth: document.documentElement.scrollWidth,
         viewportWidth: window.innerWidth
