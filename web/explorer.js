@@ -1,6 +1,7 @@
 const {THREE,OrbitControls}=window.ExplorerLibraries;
 const $=id=>document.getElementById(id), DEG=Math.PI/180, AU_DAY_KMS=1731.45683633;
 let index,detailIndex={},buffer,worker,renderer,scene,camera,controls,points,earth,selected=-1,speeds,orbitLine,highlight,positions;
+let initialTarget=new URLSearchParams(location.search).get("object"),targetOpened=false;
 const activePointers=new Map();let invalidGesture=false,gestureStartedAt=0,gesturePointerType="",gestureButton=-1;
 const view=$("orbit-view"),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 function fmt(v,d=3){return Number.isFinite(v)?v.toLocaleString(undefined,{maximumFractionDigits:d}):"not measured";}
@@ -47,6 +48,7 @@ function draw(r){
  points.geometry.dispose();points.geometry=new THREE.BufferGeometry();points.geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));points.geometry.computeBoundingSphere();
  earth.position.set(...r.earth);
  if(selected>=0)inspect(selected,false);
+ if(initialTarget&&!targetOpened){const target=index.objects.findIndex(o=>String(o.id)===String(initialTarget));if(target>=0){targetOpened=true;inspect(target,true);}else{$("catalogue-count").textContent+=" · requested object not found";}}
 }
 function nearestPoint(clientX,clientY,maxPixels=18){
  if(!positions||!camera||!renderer)return -1;
