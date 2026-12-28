@@ -1,77 +1,99 @@
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
-const $=id=>document.getElementById(id);
-let index,buffer,worker,renderer,scene,camera,points,earth,selected=-1,speeds;
-const AU_KM=149597870.7, AU_DAY_KMS=1731.45683633;
-const view=$("orbit-view");
-function format(v,d=3){return Number.isFinite(v)?v.toLocaleString(undefined,{maximumFractionDigits:d}):"not reported";}
+const {THREE,OrbitControls}=window.ExplorerLibraries;
+const $=id=>document.getElementById(id), DEG=Math.PI/180, AU_DAY_KMS=1731.45683633;
+let index,buffer,worker,renderer,scene,camera,controls,points,earth,selected=-1,speeds,orbitLine,highlight,positions;
+const view=$("orbit-view"),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+function fmt(v,d=3){return Number.isFinite(v)?v.toLocaleString(undefined,{maximumFractionDigits:d}):"not measured";}
+function earthEcliptic(days){
+ const date=new Date((index.epoch_jd-2440587.5+days)*86400000);
+ const v=window.SkyLibraries.Astronomy.HelioVector(window.SkyLibraries.Astronomy.Body.Earth,date);
+ const eps=23.439291111*DEG, c=Math.cos(eps),s=Math.sin(eps);
+ return [v.x,v.y*c+v.z*s,-v.y*s+v.z*c];
+}
 function init3D(){
- scene=new THREE.Scene();scene.background=new THREE.Color("#f7f6f2");
- camera=new THREE.PerspectiveCamera(42,view.clientWidth/Math.max(view.clientHeight,260),.01,100);
- camera.position.set(0,0,5.3);
- renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(view.clientWidth,view.clientHeight);
- view.replaceChildren(renderer.domElement);
- scene.add(new THREE.AmbientLight(0xffffff,1.5));
- const sun=new THREE.Mesh(new THREE.SphereGeometry(.045,20,14),new THREE.MeshBasicMaterial({color:"#d58a28"}));scene.add(sun);
- const earthMesh=new THREE.Mesh(new THREE.SphereGeometry(.018,14,10),new THREE.MeshBasicMaterial({color:"#337fa0"}));scene.add(earthMesh);earth=earthMesh;
- const grid=new THREE.GridHelper(4,16,"#d9d7d0","#e6e4de");grid.rotation.x=Math.PI/2;scene.add(grid);
- const geometry=new THREE.BufferGeometry();
- geometry.setAttribute("position",new THREE.BufferAttribute(new Float32Array(0),3));
- points=new THREE.Points(geometry,new THREE.PointsMaterial({color:"#b94d24",size:2.4,sizeAttenuation:false}));
- scene.add(points);
- const ring=new THREE.Mesh(new THREE.RingGeometry(.99,1.001,160),new THREE.MeshBasicMaterial({color:"#9eb9c3",side:THREE.DoubleSide,transparent:true,opacity:.6}));
- ring.rotation.x=0;scene.add(ring);
- renderer.domElement.addEventListener("click",pick);
- new ResizeObserver(()=>{if(!renderer)return;const w=view.clientWidth,h=Math.max(view.clientHeight,260);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}).observe(view);
- let drag=false,lastX=0,lastY=0;
- renderer.domElement.addEventListener("pointerdown",e=>{drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
- renderer.domElement.addEventListener("pointermove",e=>{if(!drag)return;camera.position.applyAxisAngle(new THREE.Vector3(0,1,0),(e.clientX-lastX)*.006);camera.position.applyAxisAngle(new THREE.Vector3(1,0,0),(e.clientY-lastY)*.006);lastX=e.clientX;lastY=e.clientY;camera.lookAt(0,0,0);});
- renderer.domElement.addEventListener("pointerup",()=>drag=false);
- camera.lookAt(0,0,0);animate();
+ scene=new THREE.Scene();scene.background=new THREE.Color("#080d18");
+ camera=new THREE.PerspectiveCamera(48,view.clientWidth/view.clientHeight,.001,120);camera.position.set(0,1.8,6.5);
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(view.clientWidth,view.clientHeight);view.replaceChildren(renderer.domElement);
+ controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=.12;controls.maxDistance=80;controls.rotateSpeed=.65;controls.zoomSpeed=1.05;controls.target.set(0,0,0);
+ scene.add(new THREE.AmbientLight(0xffffff,1.1));
+ const sun=new THREE.Mesh(new THREE.SphereGeometry(.045,24,18),new THREE.MeshBasicMaterial({color:"#ffc76a"}));scene.add(sun);
+ const glow=new THREE.PointLight("#ffc76a",3,12);scene.add(glow);
+ earth=new THREE.Mesh(new THREE.SphereGeometry(.018,18,12),new THREE.MeshBasicMaterial({color:"#5bb7ef"}));scene.add(earth);
+ addPlanetOrbit(.387,"MERCURY","#786e68");addPlanetOrbit(.723,"VENUS","#b9a17a");addPlanetOrbit(1,"EARTH","#397fa8");addPlanetOrbit(1.524,"MARS","#a85e4b");
+ const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.BufferAttribute(new Float32Array(0),3));
+ points=new THREE.Points(geometry,new THREE.PointsMaterial({color:"#ff895c",size:3.3,sizeAttenuation:false}));points.frustumCulled=false;scene.add(points);
+ renderer.domElement.addEventListener("pointerup",pick);
+ new ResizeObserver(()=>{if(!renderer)return;camera.aspect=view.clientWidth/Math.max(view.clientHeight,1);camera.updateProjectionMatrix();renderer.setSize(view.clientWidth,view.clientHeight);}).observe(view);
+ $("back-all").addEventListener("click",backAll);$("panel-close").addEventListener("click",backAll);
+ animate();
 }
-function animate(){requestAnimationFrame(animate);if(renderer)renderer.render(scene,camera);}
+function addPlanetOrbit(radius,label,color){
+ const pts=[];for(let i=0;i<=256;i++){const a=i/256*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(a)*radius,Math.sin(a)*radius,0));}
+ const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color,transparent:true,opacity:.28}));scene.add(line);
+ const sprite=document.createElement("canvas");sprite.width=160;sprite.height=40;const ctx=sprite.getContext("2d");ctx.font="bold 17px sans-serif";ctx.fillStyle=color;ctx.fillText(label,4,25);
+ const tex=new THREE.CanvasTexture(sprite),tag=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));tag.position.set(radius,0,0);tag.scale.set(.42,.105,1);scene.add(tag);
+}
+function animate(){requestAnimationFrame(animate);if(controls)controls.update();if(renderer)renderer.render(scene,camera);}
 function runModel(){
- const days=Number($("epoch-slider").value);
- $("epoch-label").textContent=(days>0?"+":"")+days+" days from catalogue epoch";
- worker.postMessage({buffer:buffer.slice(0),offsetDays:days});
+ const days=Number($("epoch-slider").value);$("epoch-label").textContent=(days>0?"+":"")+days+" days";
+ worker.postMessage({buffer:buffer.slice(0),offsetDays:days,earthPosition:earthEcliptic(days)});
 }
-function draw(result){
- const pos=new Float32Array(result.positions);speeds=new Float32Array(result.speeds);
- points.geometry.dispose();points.geometry=new THREE.BufferGeometry();
- points.geometry.setAttribute("position",new THREE.BufferAttribute(pos,3));
- points.geometry.computeBoundingSphere();
- earth.position.set(...result.earth);
- if(selected>=0)inspect(selected);
+function draw(r){
+ positions=new Float32Array(r.positions);speeds=new Float32Array(r.speeds);
+ points.geometry.dispose();points.geometry=new THREE.BufferGeometry();points.geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));points.geometry.computeBoundingSphere();
+ earth.position.set(...r.earth);
+ if(selected>=0)inspect(selected,false);
 }
-function pick(event){
- const rect=renderer.domElement.getBoundingClientRect(),mouse=new THREE.Vector2(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
- const ray=new THREE.Raycaster();ray.params.Points.threshold=.035;ray.setFromCamera(mouse,camera);
- const hit=ray.intersectObject(points)[0];if(hit)inspect(hit.index);
+function pick(ev){
+ if(!positions)return;const rect=renderer.domElement.getBoundingClientRect();let best=-1,bestPx=18;
+ for(let i=0;i<positions.length/3;i++){
+  const v=new THREE.Vector3(positions[i*3],positions[i*3+1],positions[i*3+2]).project(camera);
+  if(v.z< -1||v.z>1)continue;const x=rect.left+(v.x+1)*.5*rect.width,y=rect.top+(1-v.y)*.5*rect.height;
+  const d=Math.hypot(ev.clientX-x,ev.clientY-y);if(d<bestPx){bestPx=d;best=i;}
+ }
+ if(best>=0)inspect(best,true);
 }
-function inspect(i){
- if(!index||!points.geometry.attributes.position)return;
- selected=i;const p=points.geometry.attributes.position;const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
- const earthPos=earth.position;
- $("object-name").textContent=index.objects[i].name;
- $("object-class").textContent="JPL SBDB class: "+(index.objects[i].class||"not reported")+" · calculated position";
- $("sun-distance").textContent=format(Math.hypot(x,y,z))+" AU";
- $("earth-distance").textContent=format(Math.hypot(x-earthPos.x,y-earthPos.y,z-earthPos.z))+" AU";
- $("heliocentric-speed").textContent=format(speeds[i]*AU_DAY_KMS,2)+" km/s";
- $("object-size").textContent=index.objects[i].diameter_km==null?"not reported":format(index.objects[i].diameter_km,3)+" km";
- $("object-h").textContent=index.objects[i].H==null?"not reported":format(index.objects[i].H,2);
+function asteroidState(i,days){
+ const v=new DataView(buffer),base=i*72,el=[];for(let k=0;k<7;k++)el.push(v.getFloat64(base+k*8,true));
+ const [a,e,inc,node,argp,m0,n]=el,M=(m0+n*days)*DEG;let E=M;
+ for(let k=0;k<15;k++)E-=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));
+ const X=a*(Math.cos(E)-e),Y=a*Math.sqrt(1-e*e)*Math.sin(E),O=node*DEG,I=inc*DEG,W=argp*DEG;
+ return new THREE.Vector3((Math.cos(O)*Math.cos(W)-Math.sin(O)*Math.sin(W)*Math.cos(I))*X+(-Math.cos(O)*Math.sin(W)-Math.sin(O)*Math.cos(W)*Math.cos(I))*Y,
+ (Math.sin(O)*Math.cos(W)+Math.cos(O)*Math.sin(W)*Math.cos(I))*X+(-Math.sin(O)*Math.sin(W)+Math.cos(O)*Math.cos(W)*Math.cos(I))*Y,
+ Math.sin(W)*Math.sin(I)*X+Math.cos(W)*Math.sin(I)*Y);
 }
+function showOrbit(i){
+ if(orbitLine)scene.remove(orbitLine);const pts=[];for(let k=0;k<=240;k++)pts.push(asteroidState(i,k/240*365.256));
+ orbitLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:"#ffb15f",transparent:true,opacity:.85}));scene.add(orbitLine);
+}
+let fly=null;
+function inspect(i,flyTo=true){
+ if(!index||!positions)return;selected=i;const p=new THREE.Vector3(positions[i*3],positions[i*3+1],positions[i*3+2]),o=index.objects[i]||{};
+ $("object-name").textContent=o.name||"Unnamed asteroid";$("object-class").textContent="JPL SBDB class: "+(o.class||"not measured")+" · selected";
+ $("sun-distance").textContent=fmt(p.length())+" AU";$("earth-distance").textContent=fmt(p.distanceTo(earth.position))+" AU";
+ $("heliocentric-speed").textContent=fmt(speeds[i]*AU_DAY_KMS,2)+" km/s";
+ $("object-size").textContent=o.diameter_km==null?"not measured":fmt(o.diameter_km,3)+" km";
+ $("object-h").textContent=o.H==null?"not measured":fmt(o.H,2);
+ const size=o.diameter_km;$("size-caption").textContent=size==null?"Diameter: not measured. Shape shown as an illustration.": "Reported diameter: "+fmt(size,3)+" km. Shape: illustration (no shape model linked).";
+ $("size-illustration").style.setProperty("--diameter",size==null?"34px":Math.max(10,Math.min(100,Math.sqrt(size)*8))+"px");
+ const detail=$("detail-fields");detail.replaceChildren();const fields=[["Semi-major axis (a)",o.a,"AU"],["Eccentricity (e)",o.e,""],["Inclination (i)",o.i,"°"],["Longitude ascending node (Ω)",o.om,"°"],["Argument perihelion (ω)",o.w,"°"],["Mean anomaly (M)",o.ma,"°"],["Absolute magnitude (H)",o.H,""],["Slope parameter (G)",o.G,""],["Diameter",o.diameter_km,"km"],["Albedo",o.albedo,""],["MOID",o.moid,"AU"],["Rotation period",o.rotation_period,"h"],["Spectral type",o.spectral_type,""],["Density",o.density,"g/cm³"],["Discovery date",o.discovery_date,""],["Discovery site",o.discovery_site,""]];
+ for(const [label,val,unit] of fields){const row=document.createElement("div"),name=document.createElement("span"),value=document.createElement("strong");name.textContent=label;value.textContent=val==null||val===""?"not measured":String(val)+(unit?" "+unit:"");row.append(name,value);detail.append(row);}
+ $("object-panel").classList.add("open");showOrbit(i);
+ if(flyTo){const dir=p.clone().normalize(),dist=Math.max(.22,Math.min(1.5,p.length()*.22));fly={target:p.clone(),camera:p.clone().add(dir.multiplyScalar(dist)).add(new THREE.Vector3(0,dist*.28,0)),started:performance.now()};}
+ points.material.color.set("#ffb15c");points.material.size=4.4;
+}
+function backAll(){selected=-1;$("object-panel").classList.remove("open");if(orbitLine){scene.remove(orbitLine);orbitLine.geometry.dispose();orbitLine=null;}fly={target:new THREE.Vector3(),camera:new THREE.Vector3(0,1.8,6.5),started:performance.now()};points.material.color.set("#ff895c");points.material.size=3.3;}
 function search(){
  const q=$("object-search").value.trim().toLowerCase(),root=$("search-results");root.replaceChildren();if(!q)return;
- index.objects.map((o,i)=>({o,i})).filter(v=>(v.o.name+" "+v.o.id).toLowerCase().includes(q)).slice(0,12).forEach(({o,i})=>{
-  const b=document.createElement("button");b.type="button";b.textContent=o.name;b.setAttribute("role","option");b.addEventListener("click",()=>{inspect(i);root.replaceChildren();$("object-search").value=o.name;});root.append(b);
- });
+ index.objects.map((o,i)=>({o,i})).filter(v=>(v.o.name+" "+v.o.id).toLowerCase().includes(q)).slice(0,15).forEach(({o,i})=>{const b=document.createElement("button");b.type="button";b.textContent=o.name;b.addEventListener("click",()=>{inspect(i,true);root.replaceChildren();$("object-search").value=o.name;});root.append(b);});
 }
 async function start(){
  try{
-  const [meta,raw]=await Promise.all([fetch("neo-index.json").then(r=>{if(!r.ok)throw Error("neo-index.json HTTP "+r.status);return r.json();}),fetch("neo-orbits.bin").then(r=>{if(!r.ok)throw Error("neo-orbits.bin HTTP "+r.status);return r.arrayBuffer();})]);
+  const [meta,raw]=await Promise.all([fetch("neo-index.json").then(r=>{if(!r.ok)throw Error("catalogue HTTP "+r.status);return r.json();}),fetch("neo-orbits.bin").then(r=>{if(!r.ok)throw Error("orbit data HTTP "+r.status);return r.arrayBuffer();})]);
   index=meta;buffer=raw;$("catalogue-count").textContent=meta.count.toLocaleString()+" near-Earth asteroids · JPL SBDB";
   init3D();worker=new Worker("neo-worker.js");worker.onmessage=e=>draw(e.data);worker.onerror=e=>$("catalogue-count").textContent="Orbital worker error: "+e.message;
   $("epoch-slider").addEventListener("input",runModel);$("object-search").addEventListener("input",search);runModel();
- }catch(error){$("catalogue-count").textContent="Catalogue unavailable";view.textContent="The JPL near-Earth catalogue could not be loaded: "+error.message;}
+ }catch(error){$("catalogue-count").textContent="Catalogue unavailable";view.textContent="JPL catalogue unavailable: "+error.message;}
 }
+const originalAnimate=animate;
+animate=function(){requestAnimationFrame(animate);if(fly){const t=Math.min(1,(performance.now()-fly.started)/900),s=t*t*(3-2*t);camera.position.lerpVectors(camera.position,fly.camera,.18);controls.target.lerp(fly.target,.18);if(t>=1)fly=null;}if(controls)controls.update();if(renderer)renderer.render(scene,camera);};
 start();
