@@ -85,7 +85,7 @@ function inspect(i,flyTo=true){
  addSection("Discovery data",deep.discovery?[deep.discovery]:[]);
  addSection("Close approaches",deep.ca_data?.map(v=>({date:v.cd||v.jd,body:v.body,distance_au:v.dist,relative_speed_km_s:v.v_rel,uncertainty:v.sigma_t})));}else{addSection("Additional SBDB detail files",["not built for this object in this catalogue batch"]);}
 
- if(!highlight){highlight=new THREE.Group();const marker=new THREE.Mesh(new THREE.SphereGeometry(.014,20,16),new THREE.MeshBasicMaterial({color:"#fff2a8"}));const halo=new THREE.Mesh(new THREE.RingGeometry(.025,.032,48),new THREE.MeshBasicMaterial({color:"#fff2a8",side:THREE.DoubleSide,transparent:true,opacity:.95}));highlight.add(marker,halo);scene.add(highlight);}highlight.position.copy(p);
+ if(!highlight){highlight=new THREE.Group();const marker=new THREE.Mesh(new THREE.SphereGeometry(.0012,20,16),new THREE.MeshBasicMaterial({color:"#fff2a8"}));const halo=new THREE.Mesh(new THREE.RingGeometry(.0022,.0028,48),new THREE.MeshBasicMaterial({color:"#fff2a8",side:THREE.DoubleSide,transparent:true,opacity:.95}));highlight.add(marker,halo);scene.add(highlight);}highlight.position.copy(p);
  $("object-panel").classList.add("open");showOrbit(i);drawDistanceSpeed(i);
  if(flyTo){const dir=p.clone().normalize(),dist=Math.max(.09,Math.min(.28,p.length()*.09));fly={target:p.clone(),camera:p.clone().add(dir.multiplyScalar(dist)).add(new THREE.Vector3(0,dist*.22,0)),started:performance.now()};}
  points.material.color.set("#ffb15c");points.material.size=4.4;
