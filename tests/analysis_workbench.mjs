@@ -29,10 +29,10 @@ async function main(){
   assert.equal(await page.locator("#x-field").inputValue(),"diameter");assert.equal(await page.locator("#y-field").inputValue(),"rot_per");
   const csvPromise=page.waitForEvent("download");await page.locator("#export-csv").click();const csv=await csvPromise;assert.match(csv.suggestedFilename(),/\.csv$/);
   const pngPromise=page.waitForEvent("download");await page.locator("#export-png").click();const png=await pngPromise;assert.match(png.suggestedFilename(),/\.png$/);
-  await page.locator("#preset").selectOption("orbit");await page.locator("#x-error").selectOption("sigma_a");await page.locator("#y-error").selectOption("sigma_e");await page.waitForTimeout(500);
+  await page.locator("#preset").selectOption("moid");await page.waitForTimeout(500);
   await page.screenshot({path:path.join(out,"analysis-desktop.png"),fullPage:true});
   const phone=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
-  await phone.goto("http://127.0.0.1:"+port+"/analysis.html",{waitUntil:"networkidle"});await phone.waitForFunction(()=>document.querySelector("#workbench-plot.js-plotly-plot")&&/catalogue objects/.test(document.querySelector("#analysis-status")?.textContent||""),{timeout:30000});
+  await phone.goto("http://127.0.0.1:"+port+"/analysis.html",{waitUntil:"networkidle"});await phone.waitForFunction(()=>document.querySelector("#workbench-plot.js-plotly-plot")&&/catalogue objects/.test(document.querySelector("#analysis-status")?.textContent||""),{timeout:30000});await phone.locator("#preset").selectOption("moid");await phone.waitForTimeout(500);
   const dimensions=await phone.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth,plot:document.querySelector("#workbench-plot").getBoundingClientRect().width}));
   assert.equal(dimensions.width,dimensions.viewport,"mobile workbench must not overflow horizontally");
   await phone.screenshot({path:path.join(out,"analysis-phone.png"),fullPage:true});
