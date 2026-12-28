@@ -8,6 +8,7 @@
   <title>Apophis passes Earth in April 2029 — The Orbital Almanac</title>
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
+  <script src="sky-finder.js" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -81,6 +82,35 @@
         <div><span class="readout-label">DIRECTION AND ALTITUDE</span><strong id="city-direction">Waiting for Horizons data</strong><small id="city-altitude">Sky position has not loaded</small></div>
       </div>
       <p id="city-visibility-note" class="method-note">Actual visibility also depends on daylight, weather and local obstructions.</p>
+    </section>
+
+
+    <section class="editorial-section sky-finder-section" aria-labelledby="sky-finder-title">
+      <h2 id="sky-finder-title">Sky finder</h2>
+      <p>Point your phone. The arrow guides you towards Apophis at its closest approach on 13–14 April 2029. The sky position is precomputed from JPL Horizons for the nearest listed city; it is not a live JPL lookup.</p>
+      <div class="sky-finder-controls">
+        <button id="sky-enable-sensors" class="plain-button" type="button">Enable phone sensors</button>
+        <button id="sky-use-location" class="plain-button" type="button">Use my location</button>
+      </div>
+      <p id="sky-finder-status" class="method-note" role="status" aria-live="polite">Sensors are off. Choose a city above, or use your location to select the nearest reference city.</p>
+      <div class="sky-compass" role="img" aria-label="Compass showing the direction towards Apophis">
+        <div class="sky-compass-ring"><span class="sky-north">N</span><span class="sky-east">E</span><span class="sky-south">S</span><span class="sky-west">W</span>
+          <svg viewBox="0 0 200 200" aria-hidden="true"><line x1="100" y1="100" x2="100" y2="29" class="sky-bearing-line"/><path d="M100 17 L91 37 L109 37 Z" class="sky-bearing-head"/><circle cx="100" cy="100" r="4" class="sky-bearing-centre"/></svg>
+        </div>
+        <div class="sky-compass-readout"><strong id="sky-bearing">Waiting for Horizons data</strong><span id="sky-altitude">Altitude unavailable</span></div>
+      </div>
+      <div class="sky-manual">
+        <label for="sky-manual-heading">Manual compass · rotate to match the direction your phone faces</label>
+        <input id="sky-manual-heading" type="range" min="0" max="359" value="0">
+        <p><span id="sky-manual-value">0° · North</span> <span id="sky-manual-guidance">Enable sensors or use the slider.</span></p>
+      </div>
+      <div class="sky-moon-check">
+        <p><strong>Check against the Moon</strong></p>
+        <p id="sky-moon-info">Moon direction from Horizons will appear here.</p>
+        <button id="sky-check-moon" class="plain-button" type="button">I am pointing at the Moon</button>
+        <p id="sky-moon-result" class="method-note" role="status" aria-live="polite">This compares your phone heading with the predicted Moon azimuth.</p>
+      </div>
+      <p class="method-note">Location permission and motion/orientation permission are requested only after you tap their respective buttons. If sensors are unavailable, use the manual compass. A nearest-city ephemeris is an approximation, not an exact position for your coordinates.</p>
     </section>
 
     <section class="editorial-section approaches-section" aria-labelledby="approaches-title">

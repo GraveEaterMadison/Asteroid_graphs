@@ -63,6 +63,8 @@ async function main() {
       assert.ok(result.approachRows > 0, "the close-approach table should render");
       assert.equal(result.scaleRows, 10, "the distance scale should plot ten passes");
       assert.ok(result.diagram && result.city && result.birthday && result.about);
+      assert.ok(await page.locator("#sky-finder-title").count(), "Sky Finder should render");
+      assert.ok(await page.locator("#sky-enable-sensors").count(), "sensor permission must be user-initiated");
       assert.equal(result.loadingDash, false, "the page must not show lone dash placeholders");
 
       if (width === 390) {
