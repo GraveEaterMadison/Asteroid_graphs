@@ -19,7 +19,7 @@ async function target(page){return page.evaluate(async()=>{
   if(p.z>-1&&p.z<1&&px>r.left+45&&px<r.right-45&&py>r.top+65&&py<r.bottom-55)candidates.push({i,x:px,y:py,score:Math.hypot(px-r.left-r.width/2,py-r.top-r.height/2)});
  }
  candidates.sort((a,b)=>a.score-b.score);if(!candidates.length)throw Error("No asteroid points in safe viewport");
- const c=candidates[0];return {x:c.x,y:c.y,name:meta.objects[c.i].name||meta.objects[c.i].pdes};
+ const c=candidates[0];return {x:c.x,y:c.y,name:(meta.objects[c.i].name||meta.objects[c.i].pdes||"Unnamed asteroid").trim()};
 });}
 async function ready(page,url){await page.goto(url,{waitUntil:"networkidle"});await page.waitForFunction(()=>document.querySelector("#orbit-view canvas")&&/near-Earth asteroids/.test(document.querySelector("#catalogue-count")?.textContent||""),{timeout:30000});await page.waitForTimeout(250);}
 async function closed(page,msg){assert.equal(await page.locator("#object-panel").evaluate(e=>e.classList.contains("open")),false,msg);}

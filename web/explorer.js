@@ -95,7 +95,7 @@ function showPointHover(ev){
  const label=$("point-hover"),i=nearestPoint(ev.clientX,ev.clientY,22);
  if(i<0){label.hidden=true;return;}
  const rect=view.getBoundingClientRect(),obj=index.objects[i]||{};
- label.textContent=obj.name||obj.pdes||"Unnamed asteroid";
+ label.textContent=String(obj.name||obj.pdes||"Unnamed asteroid").trim();
  label.style.left=(ev.clientX-rect.left+12)+"px";label.style.top=(ev.clientY-rect.top+12)+"px";label.hidden=false;
 }
 function resetView(){
@@ -133,7 +133,7 @@ function showOrbit(i){
 let fly=null;
 function inspect(i,flyTo=true){
  if(!index||!positions)return;selected=i;const p=new THREE.Vector3(positions[i*3],positions[i*3+1],positions[i*3+2]),o=index.objects[i]||{};
- $("object-name").textContent=o.name||"Unnamed asteroid";$("object-class").textContent="JPL SBDB class: "+(o.class||"not measured")+" · selected";
+ $("object-name").textContent=String(o.name||"Unnamed asteroid").trim();$("object-class").textContent="JPL SBDB class: "+(o.class||"not measured")+" · selected";
  $("sun-distance").textContent=fmt(p.length())+" AU";$("earth-distance").textContent=fmt(p.distanceTo(earth.position))+" AU";
  $("heliocentric-speed").textContent=fmt(speeds[i]*AU_DAY_KMS,2)+" km/s";
  $("object-size").textContent=o.diameter_km==null?"not measured":fmt(o.diameter_km,3)+" km";
