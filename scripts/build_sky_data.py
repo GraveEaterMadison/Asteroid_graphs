@@ -37,21 +37,23 @@ def observer(target, city):
     result=payload.get("result","")
     if not isinstance(result,str) or "$$SOE" not in result or "$$EOE" not in result:
         raise RuntimeError(f"Horizons returned no observer row for {target} at {city['name']}: {payload.get('error','empty result')}")
+    lines=result.split("$$SOE",1)[0].splitlines()
+    header_line=next((line for line in lines if "Azi_(a-app)" in line and "Elev_(a-app)" in line),None)
+    if not header_line:
+        raise RuntimeError(f"Horizons observer columns were not found for {target} at {city['name']}")
+    headers=[value.strip() for value in next(csv.reader([header_line],skipinitialspace=True))]
+    try:
+        az_index=headers.index("Azi_(a-app)")
+        alt_index=headers.index("Elev_(a-app)")
+    except ValueError as error:
+        raise RuntimeError(f"Horizons azimuth/elevation columns were not recognized for {city['name']}: {headers}") from error
     rows=list(csv.reader(io.StringIO(result.split("$$SOE",1)[1].split("$$EOE",1)[0].strip()),skipinitialspace=True))
     for row in rows:
         try:
-            if target == "99942":
-                az,alt=float(row[-3]),float(row[-2])
-                try:
-                    mag=float(row[-1])
-                except ValueError:
-                    mag=None
-            else:
-                az,alt=float(row[-2]),float(row[-1])
-                mag=None
+            az,alt=float(row[az_index]),float(row[alt_index])
             if not (0 <= az < 360 and -90 <= alt <= 90):
                 continue
-            return {"available":True,"azimuth_deg":az,"altitude_deg":alt,"apparent_magnitude":mag,"date_utc":row[0].strip()}
+            return {"available":True,"azimuth_deg":az,"altitude_deg":alt,"apparent_magnitude":None,"date_utc":row[0].strip()}
         except (ValueError,IndexError):
             continue
     raise RuntimeError(f"Horizons row could not be parsed for {target} at {city['name']}")
