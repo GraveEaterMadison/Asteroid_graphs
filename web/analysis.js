@@ -14,7 +14,7 @@ const classes=[...new Set(all.map(o=>o.class).filter(v=>v!=null&&String(v).trim(
 $("x-field").value="a";$("y-field").value="e";$("colour-field").value="i";$("y-error").value="sigma_e";}
 function currentFilters(){return {cls:$("class-filter").value,pha:$("pha-filter").value,neo:$("neo-filter").value,hmin:$("h-min").value,hmax:$("h-max").value,dmin:$("diameter-min").value,dmax:$("diameter-max").value};}
 function applyFilters(){const f=currentFilters();filtered=all.filter(o=>(!f.cls||String(o.class)===f.cls)&&(!f.pha||String(o.pha||"").toUpperCase()===f.pha)&&(!f.neo||String(o.neo||"").toUpperCase()===f.neo)&&(!f.hmin||(finite(o.H)&&o.H>=Number(f.hmin)))&&(!f.hmax||(finite(o.H)&&o.H<=Number(f.hmax)))&&(!f.dmin||(finite(o.diameter)&&o.diameter>=Number(f.dmin)))&&(!f.dmax||(finite(o.diameter)&&o.diameter<=Number(f.dmax))));
-$("filter-summary").textContent=filtered.length.toLocaleString()+" of "+all.length.toLocaleString()+" catalogue objects match the shared filters. Missing H/diameter values are retained unless the selected graph needs them.";
+$("filter-summary").textContent=filtered.length.toLocaleString()+" of "+all.length.toLocaleString()+" catalogue objects match the shared filters. When an H or diameter bound is active, objects without that measurement are excluded.";
 draw();}
 function axis(title,log){return {title,type:log?"log":"linear",showgrid:true,gridcolor:"#e4e4e4",zerolinecolor:"#c9c9c9",automargin:true};}
 function draw(){if(!filtered.length){Plotly.purge("workbench-plot");$("graph-summary").textContent="No catalogue objects match these filters.";return;}
@@ -23,7 +23,7 @@ const rows=filtered.filter(o=>finite(o[xk])&&(kind==="histogram"||finite(o[yk]))
 let traces=[];
 if(kind==="histogram"){traces=[{type:"histogram",x:rows.map(o=>o[xk]),nbinsx:36,marker:{color:"#466d88",line:{color:"#fff",width:1}},hovertemplate:"%{x}<br>Objects: %{y}<extra></extra>"}];}
 else{
-const validColour=ck&&rows.some(o=>finite(o[ck]));
+const validColour=ck&&rows.some(o=>o[ck]!=null);
 let marker={size:5,opacity:.72,color:"#466d88"};
 if(validColour){const values=rows.map(o=>o[ck]);if(values.every(finite)){marker.color=values;marker.colorscale="Viridis";marker.showscale=true;marker.colorbar={title:labels[ck]||ck,thickness:12,len:.7};}else{const categories=[...new Set(values.map(v=>String(v??"Unknown")))];const palette=["#466d88","#b65b31","#8a7658","#6b6b7d","#54856a","#9b6685","#9a9a42"];const map=new Map(categories.map((v,i)=>[v,palette[i%palette.length]]));marker.color=values.map(v=>map.get(String(v??"Unknown")));marker.line={width:0};}}
 const trace={type:"scattergl",mode:"markers",x:rows.map(o=>o[xk]),y:rows.map(o=>o[yk]),text:rows.map(o=>o.name||o.pdes||o.id),marker,hovertemplate:"%{text}<br>"+(labels[xk]||xk)+": %{x}<br>"+(labels[yk]||yk)+": %{y}<extra></extra>"};
