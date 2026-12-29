@@ -43,6 +43,7 @@ async function main(){
   assert.ok(workerResult.measured.fullP.p>=0&&workerResult.measured.fullP.p<=1);
   assert.ok(workerResult.h.rounding.beta.low<=workerResult.h.rounding.beta.high);
   assert.ok(workerResult.albedoSpread.beta.low<=workerResult.albedoSpread.beta.high);
+  assert.ok(Math.abs(workerResult.albedoSpread.beta.median-workerResult.h.best.beta)>1e-4,"object-to-object albedo variation must be tested for a slope change");
   assert.equal(workerResult.measured.best.n,workerResult.measured.totalN-workerResult.measured.best.index,"fitted tail sample count is consistent");
   await page.waitForFunction(()=>/old tail-only p=/.test(document.querySelector("#size-fit-summary")?.textContent||""),{timeout:120000});
   const fitSummary=await page.locator("#size-fit-summary").textContent();
@@ -66,9 +67,9 @@ async function main(){
   await page.locator("#class-filter").selectOption({index:1});await page.waitForTimeout(150);assert.match(await page.locator("#filter-summary").textContent(),/match shared filters/);await page.locator("#clear-filters").click();
   const csvPromise=page.waitForEvent("download");await page.locator("#export-csv").click();assert.match((await csvPromise).suggestedFilename(),/\.csv$/);
   const pngPromise=page.waitForEvent("download");await page.locator("#export-png").click();assert.match((await pngPromise).suggestedFilename(),/\.png$/);
-  await page.locator("#preset").selectOption("moid");await page.waitForTimeout(400);await page.screenshot({path:path.join(out,"analysis-desktop.png"),fullPage:true});
+  await page.locator("#preset").selectOption("moid");await page.waitForFunction(()=>/old tail-only p=/.test(document.querySelector("#size-fit-summary")?.textContent||""),{timeout:120000});await page.waitForTimeout(250);await page.screenshot({path:path.join(out,"analysis-desktop.png"),fullPage:true});
   const phone=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
-  await phone.goto("http://127.0.0.1:"+port+"/analysis.html",{waitUntil:"networkidle"});await phone.waitForFunction(()=>document.querySelector("#workbench-plot.js-plotly-plot")&&/catalogue objects/.test(document.querySelector("#analysis-status")?.textContent||""),{timeout:30000});await phone.locator("#preset").selectOption("H-dist");await phone.waitForTimeout(400);
+  await phone.goto("http://127.0.0.1:"+port+"/analysis.html",{waitUntil:"networkidle"});await phone.waitForFunction(()=>document.querySelector("#workbench-plot.js-plotly-plot")&&/catalogue objects/.test(document.querySelector("#analysis-status")?.textContent||""),{timeout:30000});await phone.locator("#preset").selectOption("H-dist");await phone.waitForFunction(()=>/old tail-only p=/.test(document.querySelector("#size-fit-summary")?.textContent||""),{timeout:120000});await phone.waitForTimeout(250);
   const dimensions=await phone.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth}));assert.equal(dimensions.width,dimensions.viewport,"mobile page must not overflow horizontally");
   await phone.screenshot({path:path.join(out,"analysis-phone.png"),fullPage:true});
   fs.copyFileSync(path.join(out,"analysis-desktop.png"),path.join(root,"analysis-desktop.png"));fs.copyFileSync(path.join(out,"analysis-phone.png"),path.join(root,"analysis-phone.png"));fs.copyFileSync(path.join(out,"analysis-log-histogram.png"),path.join(root,"analysis-log-histogram.png"));
