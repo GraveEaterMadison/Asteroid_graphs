@@ -11,10 +11,11 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: write
 
 concurrency:
   group: pages-exact-fit
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-deploy:
@@ -60,6 +61,51 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Check cached exact-fit diagnostics
+        id: fit-cache
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          current_hash="$(node scripts/size_fit_input_hash.mjs)"
+          latest_run="$(gh run list --workflow size-fit.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+          fit_hash=""
+          if [ -n "$latest_run" ]; then
+            mkdir -p .cache/latest-size-fit
+            if gh run download "$latest_run" --name size-fit-diagnostics --dir .cache/latest-size-fit; then
+              fit_hash="$(node -e 'const fs=require("fs");const p=".cache/latest-size-fit/size-fit-diagnostics.json";process.stdout.write(fs.existsSync(p)?JSON.parse(fs.readFileSync(p,"utf8")).inputHash||"":"")')"
+            fi
+          fi
+          if [ "$fit_hash" = "$current_hash" ]; then
+            cp .cache/latest-size-fit/size-fit-diagnostics.json web/size-fit-diagnostics.json
+            echo "needs_fit=false" >> "$GITHUB_OUTPUT"
+          else
+            rm -f web/size-fit-diagnostics.json
+            active_names="$({ gh run list --workflow size-fit.yml --status in_progress --limit 20 --json displayTitle --jq '.[].displayTitle'; gh run list --workflow size-fit.yml --status queued --limit 20 --json displayTitle --jq '.[].displayTitle'; } || true)"
+            if printf '%s' "$active_names" | grep -Fq "$current_hash"; then
+              echo "needs_fit=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "needs_fit=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+          echo "input_hash=$current_hash" >> "$GITHUB_OUTPUT"
+      - name: Package changed catalogue for exact fit
+        if: steps.fit-cache.outputs.needs_fit == 'true'
+        run: |
+          mkdir -p artifacts/size-fit-input
+          cp web/neo-index.json artifacts/size-fit-input/neo-index.json
+      - name: Upload exact-fit input snapshot
+        if: steps.fit-cache.outputs.needs_fit == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: size-fit-input
+          path: artifacts/size-fit-input/neo-index.json
+          retention-days: 1
+      - name: Queue exact fit when inputs change
+        if: steps.fit-cache.outputs.needs_fit == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run size-fit.yml --ref main -f source_run_id="$GITHUB_RUN_ID" -f input_hash="${{ steps.fit-cache.outputs.input_hash }}"
       - name: Test Explorer orbital transforms
         run: node tests/neo_worker.test.mjs
       - name: Install Playwright and offline astronomy libraries
@@ -75,8 +121,6 @@ jobs:
           cp node_modules/plotly.js-dist-min/plotly.min.js web/plotly.min.js
       - name: Install Chromium for mobile viewport test
         run: npx playwright install --with-deps chromium
-      - name: Compute exact all-cutoff size-distribution diagnostics
-        run: node scripts/compute_size_fit.mjs
       - name: Test site at a phone-sized viewport
         run: node tests/mobile_smoke.mjs
       - name: Test Explorer mouse and touch gestures

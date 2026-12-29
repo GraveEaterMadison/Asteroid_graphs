@@ -60,10 +60,15 @@ async function main(){
   assert.ok(Math.abs(workerResult.albedoSpread.beta.median-workerResult.h.best.beta)>1e-4,"object-to-object albedo variation must be tested for a slope change");
   assert.equal(workerResult.measured.best.n,workerResult.measured.n-workerResult.measured.best.index,"fitted tail sample count is consistent");
   assert.equal(workerResult.measured.fullP.replicates,1000);assert.equal(workerResult.h.fullP.replicates,1000);
-  await page.waitForFunction(()=>/previous 48-cutoff\/tail-only p=/.test(document.querySelector("#size-fit-summary")?.textContent||""),{timeout:120000});
+  await page.waitForFunction(()=>/No completed fit matches|previous 48-cutoff\/tail-only p=/.test(document.querySelector("#size-fit-summary")?.textContent||""),{timeout:120000});
   const fitSummary=await page.locator("#size-fit-summary").textContent();
-  assert.ok(fitSummary.includes("Known catalogue sample is biased"));
-  assert.match(fitSummary,/KS-selected Dmin/);assert.match(fitSummary,/H rounding test/);assert.match(fitSummary,/Object-to-object albedo test/);assert.match(fitSummary,/previous 48-cutoff\/tail-only p=/);assert.match(fitSummary,/new full-sample p=/);assert.match(fitSummary,/p ≤ 0.1/);
+  if(/previous 48-cutoff\/tail-only p=/.test(fitSummary)){
+   assert.ok(fitSummary.includes("Known catalogue sample is biased"));
+   assert.match(fitSummary,/KS-selected Dmin/);assert.match(fitSummary,/H rounding test/);assert.match(fitSummary,/Object-to-object albedo test/);assert.match(fitSummary,/previous 48-cutoff\/tail-only p=/);assert.match(fitSummary,/new full-sample p=/);assert.match(fitSummary,/p ≤ 0.1/);
+  }else{
+   assert.match(fitSummary,/separate exact-fit workflow has been queued/);
+   assert.doesNotMatch(fitSummary,/β = .*KS-selected Dmin/,"unfinished diagnostics must never be presented as results");
+  }
   const slope=await page.evaluate(()=>document.querySelector("#size-slope-plot.js-plotly-plot").data);
   assert.ok(slope.length>=2&&slope.every(t=>t.error_y?.array?.length===t.x.length),"slope-vs-cutoff plot must show uncertainties");
   assert.ok((await page.evaluate(()=>document.querySelector("#size-distribution-plot.js-plotly-plot").data.map(t=>t.name))).some(n=>n.includes("H-based estimates")));
@@ -82,9 +87,9 @@ async function main(){
   await page.locator("#class-filter").selectOption({index:1});await page.waitForTimeout(150);assert.match(await page.locator("#filter-summary").textContent(),/match shared filters/);await page.locator("#clear-filters").click();
   const csvPromise=page.waitForEvent("download");await page.locator("#export-csv").click();assert.match((await csvPromise).suggestedFilename(),/\.csv$/);
   const pngPromise=page.waitForEvent("download");await page.locator("#export-png").click();assert.match((await pngPromise).suggestedFilename(),/\.png$/);
-  await page.locator("#preset").selectOption("moid");await page.waitForFunction(()=>/previous 48-cutoff\/tail-only p=/.test(document.querySelector("#size-fit-summary")?.textContent||""),{timeout:120000});await page.waitForTimeout(250);await page.screenshot({path:path.join(out,"analysis-desktop.png"),fullPage:true});
+  await page.locator("#preset").selectOption("moid");await page.waitForFunction(()=>/No completed fit matches|previous 48-cutoff\/tail-only p=/.test(document.querySelector("#size-fit-summary")?.textContent||""),{timeout:120000});await page.waitForTimeout(250);await page.screenshot({path:path.join(out,"analysis-desktop.png"),fullPage:true});
   const phone=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
-  await phone.goto("http://127.0.0.1:"+port+"/analysis.html",{waitUntil:"networkidle"});await phone.waitForFunction(()=>document.querySelector("#workbench-plot.js-plotly-plot")&&/catalogue objects/.test(document.querySelector("#analysis-status")?.textContent||""),{timeout:30000});await phone.locator("#preset").selectOption("H-dist");await phone.waitForFunction(()=>/previous 48-cutoff\/tail-only p=/.test(document.querySelector("#size-fit-summary")?.textContent||""),{timeout:120000});await phone.waitForTimeout(250);
+  await phone.goto("http://127.0.0.1:"+port+"/analysis.html",{waitUntil:"networkidle"});await phone.waitForFunction(()=>document.querySelector("#workbench-plot.js-plotly-plot")&&/catalogue objects/.test(document.querySelector("#analysis-status")?.textContent||""),{timeout:30000});await phone.locator("#preset").selectOption("H-dist");await phone.waitForFunction(()=>/No completed fit matches|previous 48-cutoff\/tail-only p=/.test(document.querySelector("#size-fit-summary")?.textContent||""),{timeout:120000});await phone.waitForTimeout(250);
   const dimensions=await phone.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth}));assert.equal(dimensions.width,dimensions.viewport,"mobile page must not overflow horizontally");
   await phone.screenshot({path:path.join(out,"analysis-phone.png"),fullPage:true});
   fs.copyFileSync(path.join(out,"analysis-desktop.png"),path.join(root,"analysis-desktop.png"));fs.copyFileSync(path.join(out,"analysis-phone.png"),path.join(root,"analysis-phone.png"));fs.copyFileSync(path.join(out,"analysis-log-histogram.png"),path.join(root,"analysis-log-histogram.png"));

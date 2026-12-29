@@ -30,8 +30,27 @@ function scanSorted(sorted){
  }
  if(!candidates.length)return {n:N,candidates,best:null,stable:null};
  const best=candidates.reduce((a,b)=>b.ks<a.ks?b:a,candidates[0]);
- const stable=null;
+ const stable=stableRange(candidates);
  return {n:N,candidates,best,stable};
+}
+function stableRange(candidates){
+ const stride=Math.max(1,Math.ceil(candidates.length/120));
+ const check=candidates.filter((_,i)=>i%stride===0);
+ let stable=null;
+ for(let i=0;i<check.length;i++){
+  for(let j=i+2;j<check.length;j++){
+   const run=check.slice(i,j+1),min=run[0].minDiameter,max=run[run.length-1].minDiameter;
+   if(!(min>0)||max/min<2)continue;
+   const betas=run.map(item=>item.beta);
+   if(betas.some(value=>!Number.isFinite(value)))continue;
+   const ordered=[...betas].sort((a,b)=>a-b),median=ordered[Math.floor(ordered.length/2)];
+   if(!(median>0))continue;
+   const spread=(ordered[ordered.length-1]-ordered[0])/median,span=max/min;
+   if(spread<=.15&&(!stable||span>stable.span))
+    stable={min,max,span,spread,beta:median,count:run.length};
+  }
+ }
+ return stable;
 }
 function scanPowerLaw(values){return scanSorted(sortedValues(values));}
 function bruteForce(values){
@@ -45,7 +64,7 @@ function bruteForce(values){
   }k=end;
  }
  const best=candidates.reduce((a,b)=>!a||b.ks<a.ks?b:a,null);
- return {n:N,candidates,best,stable:null};
+ return {n:N,candidates,best,stable:stableRange(candidates)};
 }
 
 function rng(seed){let x=seed>>>0;return ()=>{x=(1664525*x+1013904223)>>>0;return (x+.5)/4294967296;};}
@@ -79,5 +98,5 @@ function runDiagnostics(data){
  return {measured,h:{...h,rounding:{beta:summarize(rounding.beta),ks:summarize(rounding.ks),dmin:summarize(rounding.dmin),replicates:rounding.beta.length}},albedoSpread:{beta:summarize(spread.beta),dmin:summarize(spread.dmin),range:[.05,.5],replicates:spread.beta.length},bootstrapReplicates:B};
 }
 
-root.PowerLawFit={sortedValues,ksExact,scanSorted,scanPowerLaw,bruteForce,runDiagnostics};
+root.PowerLawFit={sortedValues,ksExact,stableRange,scanSorted,scanPowerLaw,bruteForce,runDiagnostics};
 })(typeof self!=="undefined"?self:globalThis);
