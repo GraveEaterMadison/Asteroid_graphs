@@ -44,7 +44,7 @@ def build_details(index_path,cache_dir,output_path,*,batch_size=20,now=None,sess
         attempted+=1
         try:
             response=session.get(API,params={"des":designation,"phys-par":"1","ca-data":"1","discovery":"1","full-prec":"1"},
-                timeout=TIMEOUT,headers={"User-Agent":"Asteroid-graphs educational catalogue"})
+                timeout=TIMEOUT,headers={"User-Agent":"Asteroid-graphs/1.0 (+https://github.com/GraveEaterMadison/Asteroid_graphs)"})
             response.raise_for_status();payload=_detail_payload(response.json())
             path=cache_dir/(oid+".json");tmp=path.with_suffix(".tmp")
             tmp.write_text(json.dumps(payload,ensure_ascii=False)+"\n",encoding="utf-8");tmp.replace(path)

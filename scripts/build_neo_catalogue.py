@@ -24,7 +24,7 @@ def fetch_rows(session=None,page_size=PAGE_SIZE):
     while total is None or offset<total:
         response=session.get(API,params={"sb-kind":"a","sb-group":"neo","fields":FIELDS,
             "limit":page_size,"limit-from":offset},timeout=60,
-            headers={"User-Agent":"Asteroid-graphs educational catalogue"})
+            headers={"User-Agent":"Asteroid-graphs/1.0 (+https://github.com/GraveEaterMadison/Asteroid_graphs)"})
         if not response.ok:
             raise RuntimeError(f"SBDB Query API HTTP {response.status_code}: {response.text[:1000]}")
         payload=response.json()
