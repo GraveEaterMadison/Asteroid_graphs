@@ -70,7 +70,9 @@ async function main(){
    assert.doesNotMatch(fitSummary,/β = .*KS-selected Dmin/,"unfinished diagnostics must never be presented as results");
   }
   const slope=await page.evaluate(()=>document.querySelector("#size-slope-plot.js-plotly-plot").data);
-  assert.ok(slope.length>=2&&slope.every(t=>t.error_y?.array?.length===t.x.length),"slope-vs-cutoff plot must show uncertainties");
+  if(/previous 48-cutoff\\/tail-only p=/.test(fitSummary))
+   assert.ok(slope.length>=2&&slope.every(t=>t.error_y?.array?.length===t.x.length),"slope-vs-cutoff plot must show uncertainties");
+  else assert.equal(slope.length,0,"uncomputed candidate slopes must not be plotted as completed diagnostics");
   assert.ok((await page.evaluate(()=>document.querySelector("#size-distribution-plot.js-plotly-plot").data.map(t=>t.name))).some(n=>n.includes("H-based estimates")));
   await page.locator("#diameter-max").fill("2");await page.locator("#diameter-max").dispatchEvent("change");
   assert.match(await page.locator("#size-fit-summary").textContent(),/FIT DISABLED.*upper diameter filter is active/);

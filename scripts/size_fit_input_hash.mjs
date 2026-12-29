@@ -18,4 +18,4 @@ export function sizeFitInputHash(rows=objects){
  return hash.digest("hex");
 }
 
-if(import.meta.url===new URL(process.argv[1],"file:").href)console.log(sizeFitInputHash());
+if(process.argv[1]?.endsWith("size_fit_input_hash.mjs"))console.log(sizeFitInputHash());
