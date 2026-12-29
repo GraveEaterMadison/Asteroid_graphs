@@ -1,0 +1,5 @@
+nasa_api:
+  key: DEMO_KEY
+  asteroid_page_limit: 5
+logging:
+  level: INFO

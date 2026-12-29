@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.pkl
+*.png
+.env
+.pytest_cache/
+.venv/
+venv/
+.cache/
+web/data.json
