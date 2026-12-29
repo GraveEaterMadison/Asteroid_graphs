@@ -75,6 +75,8 @@ jobs:
           cp node_modules/plotly.js-dist-min/plotly.min.js web/plotly.min.js
       - name: Install Chromium for mobile viewport test
         run: npx playwright install --with-deps chromium
+      - name: Compute exact all-cutoff size-distribution diagnostics
+        run: node scripts/compute_size_fit.mjs
       - name: Test site at a phone-sized viewport
         run: node tests/mobile_smoke.mjs
       - name: Test Explorer mouse and touch gestures
