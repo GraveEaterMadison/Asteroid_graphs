@@ -33,7 +33,7 @@ async function main(){
   await page.locator("#graph-type").selectOption("box");await page.waitForTimeout(200);assert.equal((await graph()).types[0],"box");assert.equal(await page.locator("#workbench-plot.js-plotly-plot").evaluate(gd=>gd.data[0].boxpoints),"all");assert.ok((await page.locator("#workbench-plot.js-plotly-plot").evaluate(gd=>gd.data[0].text?.length||0))>0,"box hover must carry asteroid names");
   await page.locator("#graph-type").selectOption("density");await page.waitForTimeout(200);assert.equal((await graph()).types[0],"histogram2dcontour");
   await page.locator("#graph-type").selectOption("scatter");await page.locator("#preset").selectOption("orbit");await page.waitForTimeout(250);
-  const synthetic=await page.evaluate(()=>{const fit=window.__analysisTest.powerLawFit;const values=Array.from({length:10000},(_,i)=>0.05*Math.pow(1-(i+0.5)/10000,-1/1.7)).filter(v=>v>=0.2);return fit(values,{replicates:60,seed:11});});
+  const synthetic=await page.evaluate(()=>{const fit=window.__analysisTest.powerLawFit;const values=Array.from({length:10000},(_,i)=>0.05*Math.pow(1-(i+0.5)/10000,-1/1.7)).filter(v=>v>=0.2);return fit(values,{ksPoints:48,replicates:60,seed:11});});
   assert.ok(synthetic.best&&Math.abs(synthetic.best.beta-1.7)<0.12,"KS-selected MLE must recover the known cumulative slope in an incomplete synthetic sample");
   assert.ok(synthetic.best.minDiameter>=0.2,"KS cutoff must not fall below the synthetic detection limit");
   assert.ok(synthetic.p&&synthetic.p.p>0&&synthetic.p.p<=1,"bootstrap goodness-of-fit p-value must be reported");
