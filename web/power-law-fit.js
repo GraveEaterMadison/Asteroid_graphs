@@ -63,9 +63,9 @@ function fullBootstrap(sorted,obs,B,random){
 function runDiagnostics(data){
  const random=rng(data.seed||842731),B=data.replicates||1000,R=data.noiseReplicates||100;
  const measuredValues=sortedValues(data.measured),measured=scanSorted(measuredValues);
- const hValues=data.hValues.filter(Number.isFinite),hDiameters=hValues.map(H=>1329*Math.pow(10,-H/5)/Math.sqrt(.147)),h=scanPowerLaw(hDiameters);
+ const hValues=data.hValues.filter(Number.isFinite),hDiameters=hValues.map(H=>1329*Math.pow(10,-H/5)/Math.sqrt(.147)),hSorted=sortedValues(hDiameters),h=scanSorted(hSorted);
  measured.fullP=measured.best?fullBootstrap(measuredValues,measured,B,random):null;
- const hSorted=sortedValues(hDiameters);h.fullP=h.best?fullBootstrap(hSorted,h,B,random):null;
+ h.fullP=h.best?fullBootstrap(hSorted,h,B,random):null;
  const rounding={beta:[],ks:[],dmin:[]};
  for(let i=0;i<R;i++){
   const vals=hValues.map(H=>1329*Math.pow(10,-(H+(random()-.5)*.1)/5)/Math.sqrt(.147)),f=scanPowerLaw(vals);

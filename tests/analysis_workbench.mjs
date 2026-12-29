@@ -38,6 +38,10 @@ async function main(){
   const brute=await page.evaluate(values=>window.__analysisTest.bruteForce(values),fitSample);
   assert.equal(synthetic.best.beta,brute.best.beta);assert.equal(synthetic.best.minDiameter,brute.best.minDiameter);assert.equal(synthetic.best.ks,brute.best.ks);
   assert.equal(synthetic.candidates.length,brute.candidates.length,"every unique cutoff with at least 50 objects is evaluated");
+  const tiedSample=fitSample.map((v,i)=>i%3===0?Number(v.toFixed(2)):v);
+  const tiedExact=await page.evaluate(values=>window.__analysisTest.scanPowerLaw(values),tiedSample);
+  const tiedBrute=await page.evaluate(values=>window.__analysisTest.bruteForce(values),tiedSample);
+  assert.deepEqual(tiedExact.candidates.map(q=>[q.minDiameter,q.beta,q.ks]),tiedBrute.candidates.map(q=>[q.minDiameter,q.beta,q.ks]),"duplicate observations must share one exact unique-cutoff candidate");
   assert.ok(synthetic.best&&Math.abs(synthetic.best.beta-1.7)<0.12,"KS-selected MLE must recover the known cumulative slope in incomplete synthetic data");
   assert.ok(synthetic.best.minDiameter>=0.2,"KS cutoff must not fall below the synthetic detection limit");
   assert.ok(synthetic.candidates.length>5,"fit must scan multiple candidate lower cutoffs");
