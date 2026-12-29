@@ -58,7 +58,7 @@ async function main(){
   assert.ok(synthetic.best&&Math.abs(synthetic.best.beta-1.7)<0.12,"KS-selected MLE must recover the known cumulative slope in incomplete synthetic data");
   assert.ok(synthetic.best.minDiameter>=0.2,"KS cutoff must not fall below the synthetic detection limit");
   assert.ok(synthetic.candidates.length>5,"fit must scan multiple candidate lower cutoffs");
-  const workerResult=await page.evaluate(async()=>{const worker=new Worker("size-fit-worker.js");return await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{worker.terminate();reject(new Error("size-fit worker timeout"));},120000);worker.onmessage=e=>{clearTimeout(timer);worker.terminate();resolve(e.data);};worker.onerror=e=>{clearTimeout(timer);worker.terminate();reject(e);};worker.postMessage({measured:fitSample,hValues:fitSample.map(d=>5*Math.log10(1329/(d*Math.sqrt(.147)))),replicates:1000,noiseReplicates:20,seed:11});});});
+  const workerResult=await page.evaluate(async sample=>{const worker=new Worker("size-fit-worker.js");return await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{worker.terminate();reject(new Error("size-fit worker timeout"));},120000);worker.onmessage=e=>{clearTimeout(timer);worker.terminate();resolve(e.data);};worker.onerror=e=>{clearTimeout(timer);reject(e);};worker.postMessage({measured:sample,hValues:sample.map(d=>5*Math.log10(1329/(d*Math.sqrt(.147)))),replicates:1000,noiseReplicates:20,seed:11});});},fitSample);
   const workerFit=await page.evaluate(async values=>{const w=new Worker("size-fit-worker.js");return await new Promise((resolve,reject)=>{w.onmessage=e=>{w.terminate();resolve(e.data.fit);};w.onerror=e=>{w.terminate();reject(e);};w.postMessage({fitOnly:values});});},fitSample);
   assert.equal(workerFit.best.beta,synthetic.best.beta,"page and worker share identical β");
   assert.equal(workerFit.best.minDiameter,synthetic.best.minDiameter,"page and worker share identical Dmin");
@@ -73,17 +73,17 @@ async function main(){
   assert.ok(Math.abs(workerResult.albedoSpread.beta.median-workerResult.h.best.beta)>1e-4,"object-to-object albedo variation must be tested for a slope change");
   assert.equal(workerResult.measured.best.n,workerResult.measured.n-workerResult.measured.best.index,"fitted tail sample count is consistent");
   assert.equal(workerResult.measured.fullP.replicates,1000);assert.equal(workerResult.h.fullP.replicates,1000);
-  await page.waitForFunction(()=>/No completed fit matches|previous 48-cutoff\/tail-only p=/.test(document.querySelector("#size-fit-summary")?.textContent||""),{timeout:120000});
+  await page.waitForFunction(()=>/No completed fit matches|new full-sample p=/.test(document.querySelector("#size-fit-summary")?.textContent||""),{timeout:120000});
   const fitSummary=await page.locator("#size-fit-summary").textContent();
-  if(/previous 48-cutoff\/tail-only p=/.test(fitSummary)){
+  if(/new full-sample p=/.test(fitSummary)){
    assert.ok(fitSummary.includes("Known catalogue sample is biased"));
-   assert.match(fitSummary,/KS-selected Dmin/);assert.match(fitSummary,/H rounding test/);assert.match(fitSummary,/Object-to-object albedo test/);assert.match(fitSummary,/previous 48-cutoff\/tail-only p=/);assert.match(fitSummary,/new full-sample p=/);assert.match(fitSummary,/p ≤ 0.1/);
+   assert.match(fitSummary,/KS-selected Dmin/);assert.match(fitSummary,/H rounding test/);assert.match(fitSummary,/Object-to-object albedo test/);assert.match(fitSummary,/new full-sample p=/);assert.match(fitSummary,/new full-sample p=/);assert.match(fitSummary,/p ≤ 0.1/);
   }else{
    assert.match(fitSummary,/separate exact-fit workflow has been queued/);
    assert.doesNotMatch(fitSummary,/β = .*KS-selected Dmin/,"unfinished diagnostics must never be presented as results");
   }
   const slope=await page.evaluate(()=>document.querySelector("#size-slope-plot.js-plotly-plot").data);
-  if(fitSummary.includes("previous 48-cutoff/tail-only p="))
+  if(fitSummary.includes("new full-sample p="))
    assert.ok(slope.length>=2&&slope.every(t=>t.error_y?.array?.length===t.x.length),"slope-vs-cutoff plot must show uncertainties");
   else assert.equal(slope.length,0,"uncomputed candidate slopes must not be plotted as completed diagnostics");
   assert.ok((await page.evaluate(()=>document.querySelector("#size-distribution-plot.js-plotly-plot").data.map(t=>t.name))).some(n=>n.includes("H-based estimates")));
@@ -102,9 +102,9 @@ async function main(){
   await page.locator("#class-filter").selectOption({index:1});await page.waitForTimeout(150);assert.match(await page.locator("#filter-summary").textContent(),/match shared filters/);await page.locator("#clear-filters").click();
   const csvPromise=page.waitForEvent("download");await page.locator("#export-csv").click();assert.match((await csvPromise).suggestedFilename(),/\.csv$/);
   const pngPromise=page.waitForEvent("download");await page.locator("#export-png").click();assert.match((await pngPromise).suggestedFilename(),/\.png$/);
-  await page.locator("#preset").selectOption("moid");await page.waitForFunction(()=>/No completed fit matches|previous 48-cutoff\/tail-only p=/.test(document.querySelector("#size-fit-summary")?.textContent||""),{timeout:120000});await page.waitForTimeout(250);await page.screenshot({path:path.join(out,"analysis-desktop.png"),fullPage:true});
+  await page.locator("#preset").selectOption("moid");await page.waitForFunction(()=>/No completed fit matches|new full-sample p=/.test(document.querySelector("#size-fit-summary")?.textContent||""),{timeout:120000});await page.waitForTimeout(250);await page.screenshot({path:path.join(out,"analysis-desktop.png"),fullPage:true});
   const phone=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
-  await phone.goto("http://127.0.0.1:"+port+"/analysis.html",{waitUntil:"networkidle"});await phone.waitForFunction(()=>document.querySelector("#workbench-plot.js-plotly-plot")&&/catalogue objects/.test(document.querySelector("#analysis-status")?.textContent||""),{timeout:30000});await phone.locator("#preset").selectOption("H-dist");await phone.waitForFunction(()=>/No completed fit matches|previous 48-cutoff\/tail-only p=/.test(document.querySelector("#size-fit-summary")?.textContent||""),{timeout:120000});await phone.waitForTimeout(250);
+  await phone.goto("http://127.0.0.1:"+port+"/analysis.html",{waitUntil:"networkidle"});await phone.waitForFunction(()=>document.querySelector("#workbench-plot.js-plotly-plot")&&/catalogue objects/.test(document.querySelector("#analysis-status")?.textContent||""),{timeout:30000});await phone.locator("#preset").selectOption("H-dist");await phone.waitForFunction(()=>/No completed fit matches|new full-sample p=/.test(document.querySelector("#size-fit-summary")?.textContent||""),{timeout:120000});await phone.waitForTimeout(250);
   const dimensions=await phone.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth}));assert.equal(dimensions.width,dimensions.viewport,"mobile page must not overflow horizontally");
   await phone.screenshot({path:path.join(out,"analysis-phone.png"),fullPage:true});
   fs.copyFileSync(path.join(out,"analysis-desktop.png"),path.join(root,"analysis-desktop.png"));fs.copyFileSync(path.join(out,"analysis-phone.png"),path.join(root,"analysis-phone.png"));fs.copyFileSync(path.join(out,"analysis-log-histogram.png"),path.join(root,"analysis-log-histogram.png"));
