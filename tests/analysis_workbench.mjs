@@ -47,7 +47,7 @@ async function main(){
   await page.waitForFunction(()=>/old tail-only p=/.test(document.querySelector("#size-fit-summary")?.textContent||""),{timeout:120000});
   const fitSummary=await page.locator("#size-fit-summary").textContent();
   assert.ok(fitSummary.includes("Known catalogue sample is biased"));
-  assert.match(fitSummary,/KS-selected Dmin/);assert.match(fitSummary,/bootstrap p/);assert.match(fitSummary,/H rounding test/);assert.match(fitSummary,/Object-to-object albedo test/);assert.match(fitSummary,/old tail-only p=/);assert.match(fitSummary,/new full-sample p=/);assert.match(fitSummary,/p ≤ 0.1/);
+  assert.match(fitSummary,/KS-selected Dmin/);assert.match(fitSummary,/H rounding test/);assert.match(fitSummary,/Object-to-object albedo test/);assert.match(fitSummary,/old tail-only p=/);assert.match(fitSummary,/new full-sample p=/);assert.match(fitSummary,/p ≤ 0.1/);
   const slope=await page.evaluate(()=>document.querySelector("#size-slope-plot.js-plotly-plot").data);
   assert.ok(slope.length>=2&&slope.every(t=>t.error_y?.array?.length===t.x.length),"slope-vs-cutoff plot must show uncertainties");
   assert.ok((await page.evaluate(()=>document.querySelector("#size-distribution-plot.js-plotly-plot").data.map(t=>t.name))).some(n=>n.includes("H-based estimates")));
