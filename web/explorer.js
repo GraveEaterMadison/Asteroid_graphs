@@ -1,6 +1,6 @@
 const {THREE,OrbitControls}=window.ExplorerLibraries;
 const $=id=>document.getElementById(id), DEG=Math.PI/180, AU_DAY_KMS=1731.45683633;
-let index,detailIndex={},buffer,worker,renderer,scene,camera,controls,points,earth,selected=-1,speeds,orbitLine,highlight,positions;
+let index,detailChunks=new Map(),detailChunkLoads=new Map(),buffer,worker,renderer,scene,camera,controls,points,earth,selected=-1,speeds,orbitLine,highlight,positions;
 let initialTarget=new URLSearchParams(location.search).get("object"),targetOpened=false;
 const activePointers=new Map();let invalidGesture=false,gestureStartedAt=0,gesturePointerType="",gestureButton=-1;
 const view=$("orbit-view"),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
@@ -61,7 +61,7 @@ function nearestPoint(clientX,clientY,maxPixels=18){
  }
  return best;
 }
-function pick(ev){const best=nearestPoint(ev.clientX,ev.clientY);if(best>=0)inspect(best,true);}
+function pick(ev){const best=nearestPoint(ev.clientX,ev.clientY);if(best>=0)inspect(best,true,true);}
 function gestureDown(ev){
  if(ev.pointerType==="mouse"&&ev.button!==0){invalidGesture=true;return;}
  if(activePointers.size===0){invalidGesture=false;gestureStartedAt=performance.now();gesturePointerType=ev.pointerType;gestureButton=ev.button;}
@@ -133,7 +133,34 @@ function showOrbit(i){
  orbitLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:"#ffb15f",transparent:true,opacity:.85}));scene.add(orbitLine);
 }
 let fly=null;
-function inspect(i,flyTo=true){
+function renderDetailData(i,deep){
+ const o=index.objects[i]||{},detail=$("detail-fields");
+ const addSection=(title,items)=>{const box=document.createElement("section"),h=document.createElement("h3");h.textContent=title;box.append(h);if(!items||!items.length){const p=document.createElement("p");p.textContent=deep?"No records returned by SBDB.":"not loaded";box.append(p);}else for(const item of items){const p=document.createElement("p");p.textContent=typeof item==="string"?item:Object.entries(item).map(([k,v])=>k+": "+(v==null?"not measured":Array.isArray(v)?v.join(", "):typeof v==="object"?JSON.stringify(v):v)).join(" · ");box.append(p);}detail.append(box);};
+ const closeBox=$("close-approach-data"),discoveryBox=$("discovery-data");
+ closeBox.textContent=deep?(deep.ca_data?.length?deep.ca_data.map(v=>[v.cd||v.jd,v.body,v.dist!=null?v.dist+" AU":null,v.v_rel!=null?v.v_rel+" km/s":null].filter(Boolean).join(" · ")).join("\n"):"No close-approach records returned by SBDB."):"not loaded";
+ const discoveryEntries=deep&&deep.discovery&&typeof deep.discovery==="object"?Object.entries(deep.discovery).filter(([,v])=>v!=null&&v!==""):[];
+ discoveryBox.textContent=deep?(discoveryEntries.length?discoveryEntries.map(([k,v])=>k+": "+(typeof v==="object"?JSON.stringify(v):v)).join(" · "):"No discovery record returned by SBDB."):"not loaded";
+ if(deep)addSection("Measured physical parameters",deep.phys_par?.map(v=>({parameter:v.name,value:v.value,uncertainty:v.sigma,units:v.units,reference:v.ref})));
+ else addSection("Additional SBDB detail files",["not loaded"]);
+}
+async function loadDetailChunk(i){
+ const chunkNumber=Math.floor(i/100),o=index.objects[i]||{};
+ if(detailChunks.has(chunkNumber)){renderDetailData(i,detailChunks.get(chunkNumber)[o.id]);return;}
+ let pending=detailChunkLoads.get(chunkNumber);
+ if(!pending){
+  const name=String(chunkNumber).padStart(4,"0")+".json";
+  pending=fetch("neo-details/"+name).then(response=>{if(!response.ok)throw new Error("HTTP "+response.status);return response.json();});
+  detailChunkLoads.set(chunkNumber,pending);
+ }
+ try{
+  const records=await pending;detailChunks.set(chunkNumber,records);
+  if(selected===i)renderDetailData(i,records[o.id]);
+ }catch(error){
+  detailChunkLoads.delete(chunkNumber);
+  if(selected===i){$("close-approach-data").textContent="not loaded";$("discovery-data").textContent="not loaded";}
+ }
+}
+function inspect(i,flyTo=true,loadDeep=false){
  if(!index||!positions)return;selected=i;const p=new THREE.Vector3(positions[i*3],positions[i*3+1],positions[i*3+2]),o=index.objects[i]||{};
  $("object-name").textContent=String(o.name||"Unnamed asteroid").trim();$("object-class").textContent="JPL SBDB class: "+(o.class||"not measured")+" · selected";
  $("sun-distance").textContent=fmt(p.length())+" AU";$("earth-distance").textContent=fmt(p.distanceTo(earth.position))+" AU";
@@ -146,13 +173,9 @@ function inspect(i,flyTo=true){
  for(const [label,val,unit] of fields){const row=document.createElement("div"),name=document.createElement("span"),value=document.createElement("strong");name.textContent=label;value.textContent=val==null||val===""?"not measured":String(val)+(unit?" "+unit:"");row.append(name,value);detail.append(row);}
  const all=document.createElement("details"),summary=document.createElement("summary");all.className="all-sbdb-fields";summary.textContent="All SBDB catalogue fields";all.append(summary);
  for(const [key,val] of Object.entries(o)){const row=document.createElement("div"),name=document.createElement("span"),value=document.createElement("strong");name.textContent=key;value.textContent=val==null||val===""?"not measured":String(val);row.append(name,value);all.append(row);}detail.append(all);
- const deep=detailIndex[o.id];
- const addSection=(title,items)=>{const box=document.createElement("section"),h=document.createElement("h3");h.textContent=title;box.append(h);if(!items||!items.length){const p=document.createElement("p");p.textContent=deep?"No records returned by SBDB.":"not loaded";box.append(p);}else for(const item of items){const p=document.createElement("p");p.textContent=typeof item==="string"?item:Object.entries(item).map(([k,v])=>k+": "+(v==null?"not measured":Array.isArray(v)?v.join(", "):typeof v==="object"?JSON.stringify(v):v)).join(" · ");box.append(p);}detail.append(box);};
- const closeBox=$("close-approach-data"),discoveryBox=$("discovery-data");
- closeBox.textContent=deep?(deep.ca_data?.length?deep.ca_data.map(v=>[v.cd||v.jd,v.body,v.dist!=null?v.dist+" AU":null,v.v_rel!=null?v.v_rel+" km/s":null].filter(Boolean).join(" · ")).join("\n"):"No close-approach records returned by SBDB."):"not loaded";
- const discoveryEntries=deep&&deep.discovery&&typeof deep.discovery==="object"?Object.entries(deep.discovery).filter(([,v])=>v!=null&&v!==""):[];
- discoveryBox.textContent=deep?(discoveryEntries.length?discoveryEntries.map(([k,v])=>k+": "+(typeof v==="object"?JSON.stringify(v):v)).join(" · "):"No discovery record returned by SBDB."):"not loaded";
- if(deep)addSection("Measured physical parameters",deep.phys_par?.map(v=>({parameter:v.name,value:v.value,uncertainty:v.sigma,units:v.units,reference:v.ref})));else addSection("Additional SBDB detail files",["not loaded"]);
+ const chunkNumber=Math.floor(i/100),deep=detailChunks.get(chunkNumber)?.[o.id];
+ renderDetailData(i,deep);
+ if(loadDeep)loadDetailChunk(i);
 
  if(!highlight){highlight=new THREE.Group();const marker=new THREE.Mesh(new THREE.SphereGeometry(.0012,20,16),new THREE.MeshBasicMaterial({color:"#fff2a8"}));const halo=new THREE.Mesh(new THREE.RingGeometry(.0022,.0028,48),new THREE.MeshBasicMaterial({color:"#fff2a8",side:THREE.DoubleSide,transparent:true,opacity:.95}));highlight.add(marker,halo);scene.add(highlight);}highlight.position.copy(p);
  $("object-panel").classList.add("open");showOrbit(i);drawDistanceSpeed(i);
@@ -175,7 +198,7 @@ function drawDistanceSpeed(i){
 function backAll(){selected=-1;$("object-panel").classList.remove("open");if(highlight){scene.remove(highlight);highlight=null;}if(orbitLine){scene.remove(orbitLine);orbitLine.geometry.dispose();orbitLine=null;}fly={target:new THREE.Vector3(),camera:new THREE.Vector3(0,1.8,6.5),started:performance.now()};points.material.color.set("#ff895c");points.material.size=2.1;}
 function search(){
  const q=$("object-search").value.trim().toLowerCase(),root=$("search-results");root.replaceChildren();if(!q)return;
- index.objects.map((o,i)=>({o,i})).filter(v=>(v.o.name+" "+v.o.id).toLowerCase().includes(q)).slice(0,15).forEach(({o,i})=>{const b=document.createElement("button");b.type="button";b.textContent=o.name;b.addEventListener("click",()=>{inspect(i,true);root.replaceChildren();$("object-search").value=o.name;});root.append(b);});
+ index.objects.map((o,i)=>({o,i})).filter(v=>(v.o.name+" "+v.o.id).toLowerCase().includes(q)).slice(0,15).forEach(({o,i})=>{const b=document.createElement("button");b.type="button";b.textContent=o.name;b.addEventListener("click",()=>{inspect(i,true,true);root.replaceChildren();$("object-search").value=o.name;});root.append(b);});
 }
 async function loadValidation(){
  const root=$("validation-report");try{
@@ -187,8 +210,8 @@ async function loadValidation(){
 }
 async function start(){
  try{
-  const [meta,raw,deep]=await Promise.all([fetch("neo-index.json").then(r=>{if(!r.ok)throw Error("catalogue HTTP "+r.status);return r.json();}),fetch("neo-orbits.bin").then(r=>{if(!r.ok)throw Error("orbit data HTTP "+r.status);return r.arrayBuffer();}),fetch("neo-details.json").then(r=>r.ok?r.json():{})]);
-  index=meta;buffer=raw;detailIndex=deep;$("catalogue-count").textContent=meta.count.toLocaleString()+" near-Earth asteroids · JPL SBDB";
+  const [meta,raw]=await Promise.all([fetch("neo-index.json").then(r=>{if(!r.ok)throw Error("catalogue HTTP "+r.status);return r.json();}),fetch("neo-orbits.bin").then(r=>{if(!r.ok)throw Error("orbit data HTTP "+r.status);return r.arrayBuffer();})]);
+  index=meta;buffer=raw;$("catalogue-count").textContent=meta.count.toLocaleString()+" near-Earth asteroids · JPL SBDB";
   init3D();worker=new Worker("neo-worker.js");worker.onmessage=e=>draw(e.data);worker.onerror=e=>$("catalogue-count").textContent="Orbital worker error: "+e.message;
   $("epoch-slider").addEventListener("input",runModel);$("object-search").addEventListener("input",search);runModel();
  }catch(error){$("catalogue-count").textContent="Catalogue unavailable";view.textContent="JPL catalogue unavailable: "+error.message;}
