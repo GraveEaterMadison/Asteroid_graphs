@@ -81,8 +81,8 @@ jobs:
             echo "needs_fit=false" >> "$GITHUB_OUTPUT"
           else
             rm -f web/size-fit-diagnostics.json
-            active_names="$({ gh run list --workflow size-fit.yml --status in_progress --limit 20 --json displayTitle --jq '.[].displayTitle'; gh run list --workflow size-fit.yml --status queued --limit 20 --json displayTitle --jq '.[].displayTitle'; } || true)"
-            if printf '%s' "$active_names" | grep -Fq "$current_hash"; then
+            existing_names="$(gh run list --workflow size-fit.yml --limit 100 --json displayTitle --jq '.[].displayTitle')"
+            if printf '%s' "$existing_names" | grep -Fq "$current_hash"; then
               echo "needs_fit=false" >> "$GITHUB_OUTPUT"
             else
               echo "needs_fit=true" >> "$GITHUB_OUTPUT"
