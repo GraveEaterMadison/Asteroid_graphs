@@ -41,6 +41,8 @@ def write_index(path, count=5):
 def test_details_are_chunked_and_fetched_serially_in_resumable_batches(tmp_path):
     index=tmp_path/"index.json";output=tmp_path/"chunks";cache=tmp_path/"cache"
     write_index(index, 5)
+    cache.mkdir()
+    (cache/"0.json").write_text(json.dumps({"ca_data":[{"cd":"CACHED"}]}),encoding="utf-8")
     now=datetime(2026,12,28,tzinfo=timezone.utc)
     elapsed=[0.0]
     def clock(): return elapsed[0]
@@ -50,15 +52,15 @@ def test_details_are_chunked_and_fetched_serially_in_resumable_batches(tmp_path)
         if not (output/"0000.json").exists() else None
     ))
     first=build_details(index,cache,output,batch_size=3,chunk_size=2,now=now,session=session,clock=clock,sleeper=sleep)
-    assert first["loaded"]==3 and first["remaining"]==2 and first["fetched"]==3
+    assert first["loaded"]==4 and first["remaining"]==1 and first["fetched"]==3
     assert first["chunks"]==2
-    assert [c["params"]["des"] for c in session.calls]==["AST-0","AST-1","AST-2"]
+    assert [c["params"]["des"] for c in session.calls]==["AST-1","AST-2","AST-3"]
     assert [c["at"] for c in session.calls]==[0.0,1.0,2.0]
     assert all(c["headers"]["User-Agent"].startswith("Asteroid-graphs/") for c in session.calls)
     assert json.loads((output/"0000.json").read_text()).keys()=={"0","1"}
-    assert json.loads((output/"0001.json").read_text()).keys()=={"2"}
+    assert json.loads((output/"0001.json").read_text()).keys()=={"2","3"}
     second=build_details(index,cache,output,batch_size=3,chunk_size=2,now=now,session=session,clock=clock,sleeper=sleep)
-    assert second["loaded"]==5 and second["remaining"]==0 and second["fetched"]==2
+    assert second["loaded"]==5 and second["remaining"]==0 and second["fetched"]==1
     assert json.loads((output/"0002.json").read_text()).keys()=={"4"}
 
 @pytest.mark.parametrize("status", [429, 503])
