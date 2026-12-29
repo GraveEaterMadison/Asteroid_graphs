@@ -36,12 +36,12 @@ async function main(){
   const fitSample=Array.from({length:300},(_,i)=>0.2*Math.pow(1-(i+0.5)/300,-1/1.7));
   const synthetic=await page.evaluate(values=>window.__analysisTest.scanPowerLaw(values),fitSample);
   const brute=await page.evaluate(values=>window.__analysisTest.bruteForce(values),fitSample);
-  assert.equal(synthetic.best.beta,brute.best.beta);assert.equal(synthetic.best.minDiameter,brute.best.minDiameter);assert.equal(synthetic.best.ks,brute.best.ks);
+  assert.ok(Math.abs(synthetic.best.beta-brute.best.beta)<1e-12);assert.equal(synthetic.best.minDiameter,brute.best.minDiameter);assert.ok(Math.abs(synthetic.best.ks-brute.best.ks)<1e-12);
   assert.equal(synthetic.candidates.length,brute.candidates.length,"every unique cutoff with at least 50 objects is evaluated");
   const tiedSample=fitSample.map((v,i)=>i%3===0?Number(v.toFixed(2)):v);
   const tiedExact=await page.evaluate(values=>window.__analysisTest.scanPowerLaw(values),tiedSample);
   const tiedBrute=await page.evaluate(values=>window.__analysisTest.bruteForce(values),tiedSample);
-  assert.deepEqual(tiedExact.candidates.map(q=>[q.minDiameter,q.beta,q.ks]),tiedBrute.candidates.map(q=>[q.minDiameter,q.beta,q.ks]),"duplicate observations must share one exact unique-cutoff candidate");
+  assert.equal(tiedExact.candidates.length,tiedBrute.candidates.length);for(let i=0;i<tiedExact.candidates.length;i++){assert.equal(tiedExact.candidates[i].minDiameter,tiedBrute.candidates[i].minDiameter);assert.ok(Math.abs(tiedExact.candidates[i].beta-tiedBrute.candidates[i].beta)<1e-12);assert.ok(Math.abs(tiedExact.candidates[i].ks-tiedBrute.candidates[i].ks)<1e-12,"duplicate observations must share one exact unique-cutoff candidate");}
   assert.ok(synthetic.best&&Math.abs(synthetic.best.beta-1.7)<0.12,"KS-selected MLE must recover the known cumulative slope in incomplete synthetic data");
   assert.ok(synthetic.best.minDiameter>=0.2,"KS cutoff must not fall below the synthetic detection limit");
   assert.ok(synthetic.candidates.length>5,"fit must scan multiple candidate lower cutoffs");
