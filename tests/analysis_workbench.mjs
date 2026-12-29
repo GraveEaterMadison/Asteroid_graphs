@@ -34,6 +34,19 @@ async function main(){
   await page.locator("#graph-type").selectOption("density");await page.waitForTimeout(200);assert.equal((await graph()).types[0],"histogram2dcontour");
   await page.locator("#graph-type").selectOption("scatter");await page.locator("#preset").selectOption("orbit");await page.waitForTimeout(250);
   const fitSample=Array.from({length:300},(_,i)=>0.2*Math.pow(1-(i+0.5)/300,-1/1.7));
+  const stableProbe=await page.evaluate(()=>window.PowerLawFit.stableRange([
+    {minDiameter:1,beta:2.00},{minDiameter:1.5,beta:2.02},{minDiameter:2,beta:2.01},
+    {minDiameter:2.5,beta:2.03},{minDiameter:3,beta:2.02}
+  ]));
+  assert.equal(stableProbe.min,1,"stable band starts at the first qualifying cutoff");
+  assert.equal(stableProbe.max,3,"stable band spans at least a factor of two");
+  assert.equal(stableProbe.count,5,"stable band includes the qualifying candidate run");
+  assert.ok(stableProbe.spread<=0.15,"stable band slope spread is at most 15%");
+  const unstableProbe=await page.evaluate(()=>window.PowerLawFit.stableRange([
+    {minDiameter:1,beta:1},{minDiameter:1.5,beta:1.5},{minDiameter:2,beta:2},
+    {minDiameter:2.5,beta:1.5},{minDiameter:3,beta:1}
+  ]));
+  assert.equal(unstableProbe,null,"widely varying slopes must not be called stable");
   const synthetic=await page.evaluate(values=>window.__analysisTest.scanPowerLaw(values),fitSample);
   const brute=await page.evaluate(values=>window.__analysisTest.bruteForce(values),fitSample);
   assert.ok(Math.abs(synthetic.best.beta-brute.best.beta)<1e-12);assert.equal(synthetic.best.minDiameter,brute.best.minDiameter);assert.ok(Math.abs(synthetic.best.ks-brute.best.ks)<1e-12);
@@ -70,7 +83,7 @@ async function main(){
    assert.doesNotMatch(fitSummary,/β = .*KS-selected Dmin/,"unfinished diagnostics must never be presented as results");
   }
   const slope=await page.evaluate(()=>document.querySelector("#size-slope-plot.js-plotly-plot").data);
-  if(/previous 48-cutoff\\/tail-only p=/.test(fitSummary))
+  if(fitSummary.includes("previous 48-cutoff/tail-only p="))
    assert.ok(slope.length>=2&&slope.every(t=>t.error_y?.array?.length===t.x.length),"slope-vs-cutoff plot must show uncertainties");
   else assert.equal(slope.length,0,"uncomputed candidate slopes must not be plotted as completed diagnostics");
   assert.ok((await page.evaluate(()=>document.querySelector("#size-distribution-plot.js-plotly-plot").data.map(t=>t.name))).some(n=>n.includes("H-based estimates")));
