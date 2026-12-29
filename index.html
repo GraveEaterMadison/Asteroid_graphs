@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="A visual almanac for Apophis's April 2029 Earth flyby and the next close approaches.">
+  <title>Apophis passes Earth in April 2029 — The Orbital Almanac</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+  <script src="sky-libraries.js" defer></script>
+  <script src="sky-finder.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="publication" href="#top">THE ORBITAL ALMANAC</a>
+    <span class="edition">SOLAR SYSTEM · APRIL 2029 · <a href="explorer.html">ASTEROID EXPLORER</a> · <a href="analysis.html">ANALYSIS</a></span>
+  </header>
+  <main id="top">
+    <section class="lead" aria-labelledby="hero-title">
+      <h1 id="hero-title">Apophis passes Earth<br class="desktop-break"> in April 2029</h1>
+      <p class="standfirst">On 13–14 April, the asteroid will pass closer than geostationary satellites. The scale below compares distances from Earth's centre.</p>
+
+      <figure class="orbit-figure">
+        <svg class="orbit-diagram" viewBox="0 0 1000 520" role="img" aria-labelledby="orbit-title orbit-desc">
+          <title id="orbit-title">Apophis's 2029 closest approach compared with Earth and geostationary orbit</title>
+          <desc id="orbit-desc">A linear scale from Earth's centre. Earth has a radius of 6,371 kilometres, geostationary satellites orbit at 42,164 kilometres, and Apophis's JPL close-approach distance is marked in orange.</desc>
+          <line x1="405" y1="230" x2="650" y2="230" class="radius-line"/>
+          <circle cx="405" cy="230" r="170" class="geo-orbit"/>
+          <circle cx="205" cy="230" r="25.7" class="earth"/>
+          <g class="satellite" transform="translate(405 60)"><rect x="-5" y="-5" width="10" height="10"/><path d="M-17 0h-8m30 0h8"/></g>
+          <g class="satellite" transform="translate(235 230)"><rect x="-5" y="-5" width="10" height="10"/><path d="M-17 0h-8m30 0h8"/></g>
+          <g id="apophis-marker" transform="translate(558 230)">
+            <circle r="8" class="apophis-dot"/>
+            <circle r="14" class="apophis-halo"/>
+          </g>
+          <line id="apophis-leader" x1="558" y1="244" x2="610" y2="330" class="apophis-leader"/>
+          <text x="625" y="70" class="svg-kicker">GEOSTATIONARY</text>
+          <text x="625" y="108" class="svg-kicker">SATELLITES</text>
+          <text x="625" y="148" class="svg-number">42,164 km</text>
+          <text x="625" y="176" class="svg-small">from Earth's centre</text>
+          <text id="apophis-svg-kicker-1" x="620" y="345" class="svg-kicker apophis-type">APOPHIS · JPL</text>
+          <text id="apophis-svg-kicker-2" x="620" y="405" class="svg-kicker apophis-type">CLOSE APPROACH</text>
+          <text id="apophis-svg-distance" x="620" y="465" class="svg-number apophis-type">Loading JPL distance</text>
+          <text x="328" y="286" class="svg-kicker">EARTH</text>
+          <text x="328" y="318" class="svg-small">radius 6,371 km</text>
+        </svg>
+        <figcaption>Earth radius, geostationary orbit and Apophis are plotted on one linear scale. Satellite positions are illustrative.</figcaption>
+      </figure>
+
+      <figure class="moon-figure">
+        <div class="moon-heading"><span>SECOND SCALE</span><span>Earth to Moon</span></div>
+        <svg class="moon-diagram" viewBox="0 0 1000 100" role="img" aria-label="The Moon is 384,400 kilometres from Earth's centre, shown on a separate scale.">
+          <line x1="80" y1="44" x2="860" y2="44" class="moon-line"/>
+          <circle cx="80" cy="44" r="12.9" class="earth-small"/>
+          <circle cx="860" cy="44" r="7" class="moon-dot"/>
+          <text x="80" y="82" class="moon-label">EARTH</text>
+          <text x="860" y="82" class="moon-label" text-anchor="end">MOON · 384,400 km</text>
+          <text x="470" y="28" class="moon-distance" text-anchor="middle">384,400 km from Earth's centre</text>
+        </svg>
+        <figcaption>The Moon is shown on a separate scale so its distance remains legible.</figcaption>
+      </figure>
+
+      <p class="event-line">Closest approach: <strong id="approach-date">Loading local date and time</strong> · <strong id="apophis-distance">Loading JPL distance</strong> from Earth's centre · <strong id="countdown">Calculating days left</strong>.</p>
+      <p class="distance-detail" id="apophis-distance-detail">JPL distance details will appear here.</p>
+      <button id="share-card" class="text-button" type="button">Share this pass</button><span id="share-status" class="status-text" role="status" aria-live="polite"></span>
+    </section>
+
+    <section class="editorial-section city-section" aria-labelledby="city-title">
+      <h2 id="city-title">Can I see it from my city?</h2>
+      <p>Choose a city to see the predicted direction and altitude at closest approach. A position below the horizon cannot be seen from that location at that time.</p>
+      <div class="city-controls">
+        <label for="city-select">Your city</label>
+        <select id="city-select">
+          <option value="kolkata">Kolkata</option><option value="delhi">Delhi</option>
+          <option value="mumbai">Mumbai</option><option value="london">London</option>
+          <option value="new-york">New York</option><option value="tokyo">Tokyo</option>
+          <option value="sydney">Sydney</option>
+        </select>
+      </div>
+      <div class="city-readout">
+        <div><span class="readout-label">LOCAL TIME</span><strong id="city-local-time">Waiting for city data</strong><small id="city-timezone">Select a city</small></div>
+        <div><span class="readout-label">DIRECTION AND ALTITUDE</span><strong id="city-direction">Waiting for Horizons data</strong><small id="city-altitude">Sky position has not loaded</small></div>
+      </div>
+      <p id="city-visibility-note" class="method-note">Actual visibility also depends on daylight, weather and local obstructions.</p>
+    </section>
+
+
+    <section class="editorial-section sky-finder-section" aria-labelledby="sky-finder-title">
+      <h2 id="sky-finder-title">Sky finder</h2>
+      <p>Point your phone. The arrow guides you towards Apophis at its closest approach on 13–14 April 2029. The target position is precomputed by JPL Horizons for listed cities. The Moon check uses your current location and time, calculated on this device.</p>
+      <div class="sky-finder-controls">
+        <button id="sky-enable-sensors" class="plain-button" type="button">Enable phone sensors</button>
+        <button id="sky-use-location" class="plain-button" type="button">Use my location</button>
+      </div>
+      <p id="sky-finder-status" class="method-note" role="status" aria-live="polite">Sensors are off. Choose a city above, or use your location to select the nearest reference city.</p>
+      <div id="sky-compass" class="sky-compass" role="group" aria-label="Compass showing the direction towards Apophis">
+        <div class="sky-compass-ring"><div class="sky-compass-rose"><span class="sky-north">N</span><span class="sky-east">E</span><span class="sky-south">S</span><span class="sky-west">W</span></div>
+          <svg viewBox="0 0 200 200" aria-hidden="true"><line x1="100" y1="100" x2="100" y2="29" class="sky-bearing-line"/><path d="M100 17 L91 37 L109 37 Z" class="sky-bearing-head"/><circle cx="100" cy="100" r="4" class="sky-bearing-centre"/></svg>
+        </div>
+        <div class="sky-compass-readout"><strong id="sky-bearing">Waiting for Horizons data</strong><span id="sky-altitude">Altitude unavailable</span></div>
+      </div>
+      <div class="sky-manual">
+        <label for="sky-manual-heading">Manual compass · set the direction your phone faces</label>
+        <input id="sky-manual-heading" type="range" min="0" max="359" value="0">
+        <p><span id="sky-manual-value">0° · North</span> <span id="sky-manual-guidance">Enable sensors or use the slider.</span></p>
+      </div>
+      <div class="sky-moon-check">
+        <p><strong>Check against the Moon</strong></p>
+        <p id="sky-moon-info">The Moon’s current position will be calculated on this device.</p>
+        <button id="sky-check-moon" class="plain-button" type="button">Check the Moon now</button>
+        <p id="sky-moon-result" class="method-note" role="status" aria-live="polite">This compares your phone heading with the predicted Moon azimuth.</p>
+      </div>
+      <p class="method-note">Location permission and motion/orientation permission are requested only after you tap their respective buttons. If sensors are unavailable, use the manual compass. A nearest-city ephemeris is an approximation, not an exact position for your coordinates.</p>
+    </section>
+
+    <section class="editorial-section approaches-section" aria-labelledby="approaches-title">
+      <h2 id="approaches-title">The next 10 passes</h2>
+      <p>Each point is placed by its closest distance from Earth's centre. The horizontal axis is logarithmic, from 10,000 to 1,000,000 kilometres.</p>
+      <div class="distance-chart" aria-label="Distance scale for the next ten asteroid passes">
+        <div class="axis-labels"><span>10,000 km</span><span>100,000 km</span><span>384,400 km</span><span>1 million km</span></div>
+        <div id="approach-distance-plot"><p class="chart-loading">Loading the next ten JPL distances</p></div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">Asteroid</th><th scope="col">Local date</th><th scope="col">Distance</th><th scope="col">Diameter</th></tr></thead>
+          <tbody id="approach-rows"><tr><td colspan="4" class="empty-state">Loading the latest close approaches</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="editorial-section scout-section" aria-labelledby="scout-title">
+      <h2 id="scout-title">New and unconfirmed</h2>
+      <p>Recently reported objects on the Minor Planet Center's Near-Earth Object Confirmation Page, analysed by JPL Scout. These provisional observations can change as more measurements arrive.</p>
+      <p id="scout-summary" class="scout-summary" role="status" aria-live="polite">Loading the latest Scout candidates.</p>
+      <div id="scout-board" class="scout-board" aria-live="polite"><p class="scout-empty">Loading unconfirmed-object observations…</p></div>
+      <p class="method-note">These objects are not confirmed discoveries. Their short observation arcs make estimates uncertain; many candidates are later revised, confirmed under a different designation, or removed from the list. Distance is shown only when Scout supplies an estimate.</p>
+      <p class="sources">Source: <a href="https://cneos.jpl.nasa.gov/scout/scout.html">NASA/JPL CNEOS Scout</a> · <a href="https://ssd-api.jpl.nasa.gov/doc/scout.html">Scout API documentation</a>.</p>
+    </section>
+
+    <section class="editorial-section birthday-section" aria-labelledby="birthday-title">
+      <h2 id="birthday-title">Which asteroid passes near Earth around your birthday?</h2>
+      <p>Enter the month and day. The search checks the next five years of close approaches; your date stays in this browser.</p>
+      <div class="birthday-controls">
+        <label for="birthday-date">Birthday</label>
+        <input id="birthday-date" type="date">
+        <button id="birthday-search" class="plain-button" type="button">Find a pass</button>
+      </div>
+      <p id="birthday-result" class="birthday-result" role="status" aria-live="polite">Your result will appear here.</p>
+    </section>
+
+    <section class="editorial-section about-section" aria-labelledby="about-title">
+      <h2 id="about-title">About the data</h2>
+      <p>Apophis's close-approach time comes from JPL's TDB time scale, converted to UTC and then displayed in the visitor's local time zone. Future leap seconds cannot be predicted; the conversion uses the latest published correction.</p>
+      <div class="about-measurements">
+        <div><span class="readout-label">APOPHIS DIAMETER</span><strong id="apophis-size">Loading physical data</strong><small id="size-comparison">Waiting for JPL physical measurements.</small></div>
+        <div><span class="readout-label">JPL IMPACT MONITORING</span><strong id="sentry-label">Loading official status</strong><small id="sentry-detail">Waiting for JPL's current status.</small></div>
+      </div>
+      <p class="method-note">If no diameter is measured, the site estimates a range from absolute magnitude H, assuming an albedo between 0.05 and 0.25. Distances are measured from Earth's centre.</p>
+      <p id="data-updated" class="updated-line">Data update time is loading.</p>
+      <p class="sources">Sources: <a href="https://ssd-api.jpl.nasa.gov/doc/cad.html">JPL Close-Approach Data</a> · <a href="https://ssd-api.jpl.nasa.gov/doc/sentry.html">JPL Sentry</a> · <a href="https://ssd-api.jpl.nasa.gov/doc/sbdb.html">JPL Small-Body Database</a> · <a href="https://ssd.jpl.nasa.gov/api/horizons.api">JPL Horizons</a>.</p>
+    </section>
+    <p id="data-error" class="data-error" hidden role="status">JPL data could not be loaded. Please try again later.</p>
+  </main>
+  <footer class="footer"><span>THE ORBITAL ALMANAC</span><span>NASA/JPL data · Educational reference</span></footer>
+</body>
+</html>

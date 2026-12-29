@@ -123,7 +123,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Test site at a phone-sized viewport
         run: node tests/mobile_smoke.mjs
-      - name: Test Explorer mouse and touch gestures
+      - name: Upload screenshots of all three pages at 390px\n        uses: actions/upload-artifact@v4\n        with:\n          name: mobile-layout-screenshots\n          path: artifacts/layout/*-390.png\n          if-no-files-found: error\n      - name: Test Explorer mouse and touch gestures
         run: node tests/explorer_interactions.mjs
       - name: Test Explorer lazy detail chunks
         run: node tests/explorer_detail_loading.mjs

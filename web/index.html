@@ -6,20 +6,17 @@
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="A visual almanac for Apophis's April 2029 Earth flyby and the next close approaches.">
   <title>Apophis passes Earth in April 2029 — The Orbital Almanac</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="navigation.css">
+  <script src="layout.js" defer></script><script src="app.js" defer></script>
   <script src="sky-libraries.js" defer></script>
   <script src="sky-finder.js" defer></script>
 </head>
 <body>
-  <header class="masthead">
-    <a class="publication" href="#top">THE ORBITAL ALMANAC</a>
-    <span class="edition">SOLAR SYSTEM · APRIL 2029 · <a href="explorer.html">ASTEROID EXPLORER</a> · <a href="analysis.html">ANALYSIS</a></span>
-  </header>
+  <header class="site-nav"><a class="site-mark" href="index.html">Orbital Almanac</a><nav aria-label="Main navigation"><a class="nav-tab active" href="index.html"><span class="nav-icon" aria-hidden="true">◉</span><span>Apophis</span></a><a class="nav-tab " href="explorer.html"><span class="nav-icon" aria-hidden="true">◎</span><span>3D Explorer</span></a><a class="nav-tab " href="analysis.html"><span class="nav-icon" aria-hidden="true">▥</span><span>Graphs</span></a></nav></header>
   <main id="top">
     <section class="lead" aria-labelledby="hero-title">
       <h1 id="hero-title">Apophis passes Earth<br class="desktop-break"> in April 2029</h1>
-      <p class="standfirst">On 13–14 April, the asteroid will pass closer than geostationary satellites. The scale below compares distances from Earth's centre.</p>
+      <p class="standfirst">On 13–14 April 2029, Apophis will pass closer than geostationary satellites.</p><div class="countdown-hero"><span id="countdown">Calculating days left</span><small>days until closest approach</small></div>
 
       <figure class="orbit-figure">
         <svg class="orbit-diagram" viewBox="0 0 1000 520" role="img" aria-labelledby="orbit-title orbit-desc">
@@ -35,14 +32,14 @@
             <circle r="14" class="apophis-halo"/>
           </g>
           <line id="apophis-leader" x1="558" y1="244" x2="610" y2="330" class="apophis-leader"/>
-          <text x="625" y="70" class="svg-kicker">GEOSTATIONARY</text>
-          <text x="625" y="108" class="svg-kicker">SATELLITES</text>
+          <text x="625" y="70" class="svg-kicker">Satellites</text>
+          <text x="625" y="108" class="svg-kicker satellite-secondary">SATELLITES</text>
           <text x="625" y="148" class="svg-number">42,164 km</text>
           <text x="625" y="176" class="svg-small">from Earth's centre</text>
-          <text id="apophis-svg-kicker-1" x="620" y="345" class="svg-kicker apophis-type">APOPHIS · JPL</text>
+          <text id="apophis-svg-kicker-1" x="620" y="345" class="svg-kicker apophis-type">Apophis</text>
           <text id="apophis-svg-kicker-2" x="620" y="405" class="svg-kicker apophis-type">CLOSE APPROACH</text>
           <text id="apophis-svg-distance" x="620" y="465" class="svg-number apophis-type">Loading JPL distance</text>
-          <text x="328" y="286" class="svg-kicker">EARTH</text>
+          <text x="328" y="286" class="svg-kicker">Earth</text>
           <text x="328" y="318" class="svg-small">radius 6,371 km</text>
         </svg>
         <figcaption>Earth radius, geostationary orbit and Apophis are plotted on one linear scale. Satellite positions are illustrative.</figcaption>
@@ -61,7 +58,7 @@
         <figcaption>The Moon is shown on a separate scale so its distance remains legible.</figcaption>
       </figure>
 
-      <p class="event-line">Closest approach: <strong id="approach-date">Loading local date and time</strong> · <strong id="apophis-distance">Loading JPL distance</strong> from Earth's centre · <strong id="countdown">Calculating days left</strong>.</p>
+      <p class="event-line">Closest approach: <strong id="approach-date">Loading local date and time</strong> · <strong id="apophis-distance">Loading JPL distance</strong> from Earth's centre.</p>
       <p class="distance-detail" id="apophis-distance-detail">JPL distance details will appear here.</p>
       <button id="share-card" class="text-button" type="button">Share this pass</button><span id="share-status" class="status-text" role="status" aria-live="polite"></span>
     </section>
