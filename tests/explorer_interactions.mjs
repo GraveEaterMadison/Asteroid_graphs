@@ -31,7 +31,7 @@ async function main(){
   await desktop.mouse.move(p.x,p.y);await desktop.waitForFunction(()=>!document.querySelector("#point-hover").hidden);
   assert.equal((await desktop.locator("#point-hover").textContent()).trim(),p.name,"hover label shows point name");await closed(desktop,"hover must not select");
   await desktop.mouse.move(p.x,p.y);await desktop.mouse.down();await desktop.mouse.move(p.x+35,p.y+25,{steps:6});await desktop.mouse.up();await desktop.waitForTimeout(100);await closed(desktop,"mouse drag must not select");
-  await desktop.locator("#reset-view-desktop").click();p=await target(desktop);await desktop.mouse.click(p.x,p.y);
+  await desktop.reload({waitUntil:"networkidle"});await ready(desktop,url);p=await target(desktop);await desktop.mouse.click(p.x,p.y);
   await desktop.waitForFunction(()=>document.querySelector("#object-panel").classList.contains("open"));assert.equal((await desktop.locator("#object-name").textContent()).trim(),p.name,"mouse tap selects");
   await desktop.locator("#panel-close").click();await desktop.waitForTimeout(400);await closed(desktop,"close button must not select another point");
   p=await target(desktop);await desktop.mouse.move(p.x,p.y);await desktop.mouse.down();await desktop.waitForTimeout(420);await desktop.mouse.up();await desktop.waitForTimeout(100);await closed(desktop,"long press must not select");
@@ -45,7 +45,7 @@ async function main(){
   assert.equal(await phone.locator("#epoch-slider").isVisible(),true,"time slider is directly visible on mobile");
   p=await target(phone);await phone.touchscreen.tap(p.x,p.y);await phone.waitForFunction(()=>document.querySelector("#object-panel").classList.contains("open"));
   assert.equal((await phone.locator("#object-name").textContent()).trim(),p.name,"touch tap selects");
-  await phone.locator("#panel-close").tap();await phone.waitForTimeout(400);await closed(phone,"touch close must not select");await phone.locator("#reset-view").click();
+  await phone.locator("#panel-close").tap();await phone.waitForTimeout(400);await closed(phone,"touch close must not select");await phone.reload({waitUntil:"networkidle"});await ready(phone,url);
   p=await target(phone);const cdp=await phone.context().newCDPSession(phone);
   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:p.x,y:p.y,id:11}]});
   await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:p.x+22,y:p.y+18,id:11}]});
