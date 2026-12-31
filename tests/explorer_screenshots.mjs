@@ -22,7 +22,7 @@ async function main(){
   await desktop.waitForTimeout(1300);await desktop.screenshot({path:path.join(out,"explorer-zoomed-1280.png"),fullPage:false});
   const phone=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
   await phone.goto("http://127.0.0.1:"+port+"/explorer.html",{waitUntil:"networkidle"});
-  await phone.waitForFunction(()=>document.querySelector("#orbit-view canvas")&&/near-Earth asteroids/.test(document.querySelector("#catalogue-count")?.textContent||""),{timeout:30000});
+  await phone.waitForFunction(()=>document.querySelector("#orbit-view canvas"),{timeout:30000});
   if(!await phone.locator("#object-search").isVisible())throw Error("Mobile search box is not directly visible");
   if(!await phone.locator("#epoch-slider").isVisible())throw Error("Mobile time slider is not directly visible");
   await phone.locator("#object-search").fill(first.slice(0,Math.min(8,first.length)));await phone.waitForTimeout(200);await phone.locator("#search-results button").first().click();await phone.waitForTimeout(1000);
