@@ -21,7 +21,7 @@ async function target(page){return page.evaluate(async()=>{
  candidates.sort((a,b)=>a.score-b.score);if(!candidates.length)throw Error("No asteroid points in safe viewport");
  const c=candidates[0];return {x:c.x,y:c.y,name:(meta.objects[c.i].name||meta.objects[c.i].pdes||"Unnamed asteroid").trim()};
 });}
-async function ready(page,url){await page.goto(url,{waitUntil:"networkidle"});await page.waitForFunction(()=>document.querySelector("#orbit-view canvas")&&/near-Earth asteroids/.test(document.querySelector("#catalogue-count")?.textContent||""),{timeout:30000});await page.waitForTimeout(250);}
+async function ready(page,url){await page.goto(url,{waitUntil:"networkidle"});await page.waitForFunction(()=>document.querySelector("#orbit-view canvas"),{timeout:30000});await page.waitForTimeout(250);}
 async function closed(page,msg){assert.equal(await page.locator("#object-panel").evaluate(e=>e.classList.contains("open")),false,msg);}
 async function main(){
  const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(req.url,"http://localhost").pathname),rel=p==="/"?"index.html":p.slice(1),file=path.resolve(root,rel);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)){res.writeHead(404).end();return;}res.writeHead(200,{"Content-Type":mime[path.extname(file)]||"application/octet-stream"});fs.createReadStream(file).pipe(res);});

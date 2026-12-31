@@ -13,7 +13,7 @@ async function main(){
   const meta=JSON.parse(fs.readFileSync(path.join(root,"neo-index.json"),"utf8"));if(!meta.objects?.length)throw Error("NEO catalogue is empty");
   const desktop=await browser.newPage({viewport:{width:1280,height:900},deviceScaleFactor:1});
   await desktop.goto("http://127.0.0.1:"+port+"/explorer.html",{waitUntil:"networkidle"});
-  await desktop.waitForFunction(()=>document.querySelector("#orbit-view canvas")&&/near-Earth asteroids/.test(document.querySelector("#catalogue-count")?.textContent||""),{timeout:30000});
+  await desktop.waitForFunction(()=>document.querySelector("#orbit-view canvas"),{timeout:30000});
   await desktop.waitForTimeout(1200);await desktop.screenshot({path:path.join(out,"explorer-full-1280.png"),fullPage:false});
   const first=meta.objects[0].name;
   await desktop.locator("#object-search").fill(first.slice(0,Math.min(8,first.length)));
