@@ -24,7 +24,7 @@ def horizons_observer(target,city,epoch_utc,cache_dir,*,now=None):
  params={
   "format":"json","COMMAND":f"'{target}'","OBJ_DATA":"NO","MAKE_EPHEM":"YES",
   "EPHEM_TYPE":"OBSERVER","CENTER":"coord","COORD_TYPE":"GEODETIC",
-  "SITE_COORD":f'{city["longitude"]},{city["latitude"]},{city["altitude_m"]/1000}',
+  "SITE_COORD":f'"{city["longitude"]},{city["latitude"]},{city["altitude_m"]/1000}"',
   "TLIST":f"'{epoch_utc}'","TLIST_TYPE":"CAL","TIME_TYPE":"UT",
   "QUANTITIES":"'4,20,23'","ANG_FORMAT":"DEG","CSV_FORMAT":"YES","TIME_DIGITS":"SECONDS",
  }
