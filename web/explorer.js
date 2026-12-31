@@ -1,6 +1,8 @@
 const {THREE,OrbitControls}=window.ExplorerLibraries;
 const $=id=>document.getElementById(id), DEG=Math.PI/180, AU_DAY_KMS=1731.45683633;
-let index,detailChunks=new Map(),detailChunkLoads=new Map(),buffer,worker,renderer,scene,camera,controls,points,earth,selected=-1,speeds,orbitLine,highlight,positions;
+let index,detailChunks=new Map(),detailChunkLoads=new Map(),buffer,worker,renderer,scene,camera,controls,points,earth,hazardPoints,selected=-1,speeds,orbitLine,highlight,positions,planetBodies=[],currentDays=0;
+const ORBIT_COLORS={Atira:"#0072B2",Aten:"#E69F00",Apollo:"#009E73",Amor:"#CC79A7",Other:"#8A8F98"};
+const ORBIT_ENABLED={Atira:true,Aten:true,Apollo:true,Amor:true};
 let initialTarget=new URLSearchParams(location.search).get("object"),targetOpened=false;
 const activePointers=new Map();let invalidGesture=false,gestureStartedAt=0,gesturePointerType="",gestureButton=-1;
 const view=$("orbit-view"),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
@@ -21,9 +23,18 @@ function init3D(){
  const sun=new THREE.Mesh(new THREE.SphereGeometry(.045,24,18),new THREE.MeshBasicMaterial({color:"#ffc76a"}));scene.add(sun);
  const glow=new THREE.PointLight("#ffc76a",3,12);scene.add(glow);
  earth=new THREE.Mesh(new THREE.SphereGeometry(.018,18,12),new THREE.MeshBasicMaterial({color:"#5bb7ef"}));scene.add(earth);
- addPlanetOrbit(.387,"MERCURY","#786e68");addPlanetOrbit(.723,"VENUS","#b9a17a");addPlanetOrbit(1,"EARTH","#397fa8");addPlanetOrbit(1.524,"MARS","#a85e4b");
+ addPlanetOrbit(.387,"Mercury","#56B4E9",87.969,0);addPlanetOrbit(.723,"Venus","#E69F00",224.701,1.2);addPlanetOrbit(1,"Earth","#0072B2",365.256,0);addPlanetOrbit(1.524,"Mars","#D55E00",686.98,2.1);
  const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.BufferAttribute(new Float32Array(0),3));
- points=new THREE.Points(geometry,new THREE.PointsMaterial({color:"#ff895c",size:2.1,sizeAttenuation:false}));points.frustumCulled=false;scene.add(points);
+ points=new THREE.Points(geometry,new THREE.ShaderMaterial({
+  transparent:true,depthWrite:false,uniforms:{selectedIndex:{value:-1}},
+  vertexShader:`attribute vec3 pointColor;attribute float pointSize;attribute float estimated;attribute float pointIndex;attribute float visiblePoint;varying vec3 vColor;varying float vEstimated;varying float vIndex;varying float vVisible;void main(){vColor=pointColor;vEstimated=estimated;vIndex=pointIndex;vVisible=visiblePoint;vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=pointSize;}`,
+  fragmentShader:`uniform float selectedIndex;varying vec3 vColor;varying float vEstimated;varying float vIndex;varying float vVisible;void main(){if(vVisible<0.5)discard;vec2 p=gl_PointCoord-vec2(0.5);float d=length(p);if(d>0.5)discard;if(vEstimated>0.5&&d<0.22)discard;float alpha=(selectedIndex>=0.0&&abs(vIndex-selectedIndex)>0.5)?0.16:0.98;float boost=(selectedIndex>=0.0&&abs(vIndex-selectedIndex)<0.5)?1.18:1.0;gl_FragColor=vec4(min(vColor*boost,vec3(1.0)),alpha);}`
+ }));points.frustumCulled=false;scene.add(points);
+ const hazardGeometry=new THREE.BufferGeometry();hazardGeometry.setAttribute("position",new THREE.BufferAttribute(new Float32Array(0),3));
+ hazardPoints=new THREE.Points(hazardGeometry,new THREE.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:`void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=13.0;}`,fragmentShader:`void main(){float d=length(gl_PointCoord-vec2(0.5));if(d<0.32||d>0.5)discard;gl_FragColor=vec4(0.94,0.89,0.22,0.98);}`}));
+ hazardPoints.frustumCulled=false;scene.add(hazardPoints);
+ document.querySelectorAll("[data-orbit-class]").forEach(input=>input.addEventListener("change",()=>{ORBIT_ENABLED[input.dataset.orbitClass]=input.checked;refreshPointVisibility();}));
+ $("show-hazards")?.addEventListener("change",ev=>{if(hazardPoints)hazardPoints.visible=ev.target.checked;});
 
  new ResizeObserver(()=>{if(!renderer)return;camera.aspect=view.clientWidth/Math.max(view.clientHeight,1);camera.updateProjectionMatrix();renderer.setSize(view.clientWidth,view.clientHeight);}).observe(view);
  $("back-all").addEventListener("click",backAll);$("panel-close").addEventListener("click",backAll);
@@ -31,11 +42,37 @@ function init3D(){
  $("reset-view")?.addEventListener("click",resetView);$("reset-view-desktop")?.addEventListener("click",resetView);
  animate();
 }
-function addPlanetOrbit(radius,label,color){
+function addPlanetOrbit(radius,label,color,period,phase){
  const pts=[];for(let i=0;i<=256;i++){const a=i/256*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(a)*radius,Math.sin(a)*radius,0));}
- const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color,transparent:true,opacity:.28}));scene.add(line);
- const sprite=document.createElement("canvas");sprite.width=160;sprite.height=40;const ctx=sprite.getContext("2d");ctx.font="bold 17px sans-serif";ctx.fillStyle=color;ctx.fillText(label,4,25);
- const tex=new THREE.CanvasTexture(sprite),tag=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));tag.position.set(radius,0,0);tag.scale.set(.42,.105,1);scene.add(tag);
+ const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color,transparent:true,opacity:.48}));scene.add(line);
+ const sprite=document.createElement("canvas");sprite.width=180;sprite.height=48;const ctx=sprite.getContext("2d");ctx.font="600 20px sans-serif";ctx.fillStyle=color;ctx.fillText(label,4,30);
+ const tex=new THREE.CanvasTexture(sprite),tag=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));tag.position.set(radius,0,0);tag.scale.set(.48,.128,1);scene.add(tag);
+ const body=label==="Earth"?earth:new THREE.Mesh(new THREE.SphereGeometry(radius<.5?.009:.012,16,12),new THREE.MeshBasicMaterial({color}));
+ if(label!=="Earth")scene.add(body);planetBodies.push({body,radius,period,phase,label});
+}
+function orbitClass(o){
+ const raw=String(o.class||"").trim().toLowerCase();
+ if(raw.includes("atira")||raw==="ieo")return "Atira";
+ if(raw.includes("aten")||raw==="ate")return "Aten";
+ if(raw.includes("apollo")||raw==="apo")return "Apollo";
+ if(raw.includes("amor")||raw==="amo")return "Amor";
+ return "Other";
+}
+function isPotentiallyHazardous(o){const value=String(o.pha??"").trim().toLowerCase();return o.pha===true||value==="y"||value==="yes"||value==="true"||value==="1";}
+function estimatedDiameter(o){if(o.H==null||o.H==="")return null;const h=Number(o.H);return Number.isFinite(h)?1329*Math.pow(10,-h/5)/Math.sqrt(.14):null;}
+function diameterFor(o){const d=Number(o.diameter_km);return Number.isFinite(d)&&d>0?{value:d,estimated:false}:{value:estimatedDiameter(o),estimated:true};}
+function pointSize(diameter){if(!Number.isFinite(diameter)||diameter<=0)return 2.5;return Math.max(2.5,Math.min(12,2.5+(Math.log10(diameter)+3)*1.5));}
+function refreshPointVisibility(){
+ const attr=points?.geometry?.attributes?.visiblePoint;if(!attr||!index)return;
+ for(let i=0;i<attr.array.length;i++){const cls=orbitClass(index.objects[i]||{});attr.array[i]=cls==="Other"||ORBIT_ENABLED[cls]?1:0;}
+ attr.needsUpdate=true;
+}
+function updateSizeComparison(diameter,estimated){
+ const text=$("size-comparison-text"),objectBar=$("comparison-object-bar"),landmarkBar=$("comparison-landmark-bar");if(!text||!objectBar||!landmarkBar)return;
+ if(!Number.isFinite(diameter)||diameter<=0){text.textContent="No diameter is available for comparison.";objectBar.style.width="0%";landmarkBar.style.width="100%";return;}
+ const ratio=diameter/.093,objectWidth=ratio>=1?100:Math.max(2,ratio*100),landmarkWidth=ratio>=1?Math.max(2,100/ratio):100;
+ objectBar.style.width=objectWidth+"%";landmarkBar.style.width=landmarkWidth+"%";
+ text.textContent=(estimated?"Estimated diameter: ":"Reported diameter: ")+fmt(diameter,3)+" km, about "+fmt(ratio,2)+" times the 93 m height of the Statue of Liberty.";
 }
 function animate(){requestAnimationFrame(animate);if(controls)controls.update();if(renderer)renderer.render(scene,camera);}
 function runModel(){
@@ -43,16 +80,31 @@ function runModel(){
  worker.postMessage({buffer:buffer.slice(0),offsetDays:days,earthPosition:earthEcliptic(days)});
 }
 function draw(r){
- positions=new Float32Array(r.positions);speeds=new Float32Array(r.speeds);
- points.geometry.dispose();points.geometry=new THREE.BufferGeometry();points.geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));points.geometry.computeBoundingSphere();
- earth.position.set(...r.earth);
+ positions=new Float32Array(r.positions);speeds=new Float32Array(r.speeds);currentDays=Number($("epoch-slider").value)||0;
+ const colors=new Float32Array(index.objects.length*3),sizes=new Float32Array(index.objects.length),estimated=new Float32Array(index.objects.length),visible=new Float32Array(index.objects.length),hazards=[];
+ index.objects.forEach((o,i)=>{
+  const cls=orbitClass(o),color=new THREE.Color(ORBIT_COLORS[cls]||ORBIT_COLORS.Other),diameter=diameterFor(o);
+  colors.set([color.r,color.g,color.b],i*3);sizes[i]=pointSize(diameter.value);estimated[i]=diameter.estimated?1:0;visible[i]=cls==="Other"||ORBIT_ENABLED[cls]?1:0;
+  if(isPotentiallyHazardous(o))hazards.push(positions.slice(i*3,i*3+3));
+ });
+ points.geometry.dispose();points.geometry=new THREE.BufferGeometry();
+ points.geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
+ points.geometry.setAttribute("pointColor",new THREE.BufferAttribute(colors,3));
+ points.geometry.setAttribute("pointSize",new THREE.BufferAttribute(sizes,1));
+ points.geometry.setAttribute("estimated",new THREE.BufferAttribute(estimated,1));
+ points.geometry.setAttribute("pointIndex",new THREE.BufferAttribute(Float32Array.from(index.objects.map((_,i)=>i)),1));
+ points.geometry.setAttribute("visiblePoint",new THREE.BufferAttribute(visible,1));points.geometry.computeBoundingSphere();
+ hazardPoints.geometry.dispose();hazardPoints.geometry=new THREE.BufferGeometry();hazardPoints.geometry.setAttribute("position",new THREE.BufferAttribute(new Float32Array(hazards.flat()),3));
+ planetBodies.forEach(({body,radius,period,phase,label})=>{if(label==="Earth")body.position.set(...r.earth);else{const a=(currentDays/period)*Math.PI*2+phase;body.position.set(Math.cos(a)*radius,Math.sin(a)*radius,0);}});
  if(selected>=0)inspect(selected,false);
  if(initialTarget&&!targetOpened){const target=index.objects.findIndex(o=>String(o.id)===String(initialTarget));if(target>=0){targetOpened=true;inspect(target,true);}else if($("catalogue-count")){$("catalogue-count").textContent+=" · requested object not found";}}
 }
 function nearestPoint(clientX,clientY,maxPixels=18){
  if(!positions||!camera||!renderer)return -1;
  const rect=renderer.domElement.getBoundingClientRect();let best=-1,bestPx=maxPixels;
+ const visible=points.geometry.attributes.visiblePoint?.array;
  for(let i=0;i<positions.length/3;i++){
+  if(visible&&visible[i]<0.5)continue;
   const v=new THREE.Vector3(positions[i*3],positions[i*3+1],positions[i*3+2]).project(camera);
   if(v.z< -1||v.z>1)continue;
   const x=rect.left+(v.x+1)*.5*rect.width,y=rect.top+(1-v.y)*.5*rect.height,d=Math.hypot(clientX-x,clientY-y);
@@ -105,7 +157,7 @@ function resetView(){
  controls.target.set(0,0,0);controls.update();
  if(highlight){scene.remove(highlight);highlight=null;}
  if(orbitLine){scene.remove(orbitLine);orbitLine.geometry.dispose();orbitLine=null;}
- $("object-panel").classList.remove("open");points.material.color.set("#ff895c");points.material.size=2.1;
+ $("object-panel").classList.remove("open");if(points.material.uniforms)points.material.uniforms.selectedIndex.value=-1;
 }
 function asteroidState(i,days){
  const v=new DataView(buffer),base=i*72,el=[];for(let k=0;k<7;k++)el.push(v.getFloat64(base+k*8,true));
@@ -157,10 +209,11 @@ function inspect(i,flyTo=true,loadDeep=false){
  $("object-name").textContent=String(o.name||"Unnamed asteroid").trim();$("object-class").textContent="JPL SBDB class: "+(o.class||"not measured")+" · selected";
  $("sun-distance").textContent=fmt(p.length())+" AU";$("earth-distance").textContent=fmt(p.distanceTo(earth.position))+" AU";
  $("heliocentric-speed").textContent=fmt(speeds[i]*AU_DAY_KMS,2)+" km/s";
- $("object-size").textContent=o.diameter_km==null?"not measured":fmt(o.diameter_km,3)+" km";
+ const diameter=diameterFor(o),size=diameter.value;
+ $("object-size").textContent=Number.isFinite(size)?fmt(size,3)+" km"+(diameter.estimated?" (estimated)":""):"not measured";
  $("object-h").textContent=o.H==null?"not measured":fmt(o.H,2);
- const size=o.diameter_km;$("size-caption").textContent=size==null?"Diameter: not measured. Shape shown as an illustration.": "Reported diameter: "+fmt(size,3)+" km. Shape: illustration (no shape model linked).";
- $("size-illustration").style.setProperty("--diameter",size==null?"34px":Math.max(10,Math.min(100,Math.sqrt(size)*8))+"px");
+ $("size-caption").textContent=Number.isFinite(size)?(diameter.estimated?"Estimated from absolute magnitude H using assumed albedo 0.14: ":"Reported diameter: ")+fmt(size,3)+" km. Hollow points are estimates.":"Diameter unavailable; no H-based estimate is possible.";
+ $("size-illustration").style.setProperty("--diameter",!Number.isFinite(size)?"34px":Math.max(10,Math.min(100,pointSize(size)*7))+"px");updateSizeComparison(size,diameter.estimated);
  const detail=$("detail-fields");detail.replaceChildren();const fields=[["Semi-major axis (a)",o.a,"AU"],["σ(a)",o.sigma_a,"AU"],["Eccentricity (e)",o.e,""],["σ(e)",o.sigma_e,""],["Perihelion (q)",o.q,"AU"],["σ(q)",o.sigma_q,"AU"],["Inclination (i)",o.i,"°"],["σ(i)",o.sigma_i,"°"],["Longitude ascending node (Ω)",o.om,"°"],["σ(Ω)",o.sigma_om,"°"],["Argument perihelion (ω)",o.w,"°"],["σ(ω)",o.sigma_w,"°"],["Mean anomaly (M)",o.ma,"°"],["σ(M)",o.sigma_ma,"°"],["Mean motion (n)",o.n,"°/d"],["σ(n)",o.sigma_n,"°/d"],["Period",o.per,"d"],["σ(period)",o.sigma_per,"d"],["Aphelion (Q)",o.ad,"AU"],["σ(Q)",o.sigma_ad,"AU"],["Absolute magnitude (H)",o.H,""],["σ(H)",o.H_sigma,""],["Slope parameter (G)",o.G,""],["Diameter",o.diameter_km,"km"],["σ(diameter)",o.diameter_sigma,"km"],["Albedo",o.albedo,""],["MOID",o.moid,"AU"],["Rotation period",o.rot_per,"h"],["Spectral type (Tholen)",o.spec_T,""],["Spectral type (SMASS)",o.spec_B,""],["Density",o.density,"g/cm³"],["Bulk GM",o.GM,"km³/s²"],["Extent",o.extent,"km"],["Spin pole",o.pole,""],["Discovery first observation",o.first_obs,""],["Discovery last observation",o.last_obs,""],["Observation arc",o.data_arc,"d"],["Observations used",o.n_obs_used,""],["Orbit condition code",o.condition_code,""],["Orbit solution",o.orbit_id,""],["Solution date",o.soln_date,""],["Orbit producer",o.producer,""]];
  for(const [label,val,unit] of fields){const row=document.createElement("div"),name=document.createElement("span"),value=document.createElement("strong");name.textContent=label;value.textContent=val==null||val===""?"not measured":String(val)+(unit?" "+unit:"");row.append(name,value);detail.append(row);}
  const all=document.createElement("details"),summary=document.createElement("summary");all.className="all-sbdb-fields";summary.textContent="All SBDB catalogue fields";all.append(summary);
@@ -170,9 +223,9 @@ function inspect(i,flyTo=true,loadDeep=false){
  if(loadDeep)loadDetailChunk(i);
 
  if(!highlight){highlight=new THREE.Group();const marker=new THREE.Mesh(new THREE.SphereGeometry(.0012,20,16),new THREE.MeshBasicMaterial({color:"#fff2a8"}));const halo=new THREE.Mesh(new THREE.RingGeometry(.0022,.0028,48),new THREE.MeshBasicMaterial({color:"#fff2a8",side:THREE.DoubleSide,transparent:true,opacity:.95}));highlight.add(marker,halo);scene.add(highlight);}highlight.position.copy(p);
- $("object-panel").classList.add("open");showOrbit(i);drawDistanceSpeed(i);
+ $("object-panel").classList.add("open");if(points.material.uniforms)points.material.uniforms.selectedIndex.value=i;showOrbit(i);drawDistanceSpeed(i);
  if(flyTo){const dir=p.clone().normalize(),dist=Math.max(.09,Math.min(.28,p.length()*.09));fly={target:p.clone(),camera:p.clone().add(dir.multiplyScalar(dist)).add(new THREE.Vector3(0,dist*.22,0)),started:performance.now()};}
- points.material.color.set("#ffb15c");points.material.size=4.4;
+ if(points.material.uniforms)points.material.uniforms.selectedIndex.value=i;
 }
 function drawDistanceSpeed(i){
  const canvas=$("distance-speed-chart"),ctx=canvas.getContext("2d");if(!ctx)return;
@@ -187,7 +240,7 @@ function drawDistanceSpeed(i){
  plot(sun,maxAU,"#69b9ef");plot(earthDistance,maxAU,"#b8d98b");plot(speed,maxSpeed,"#ffad69");
  ctx.textAlign="left";ctx.fillStyle="#69b9ef";ctx.fillText("Sun distance (AU)",L,15);ctx.fillStyle="#b8d98b";ctx.fillText("Earth distance (AU)",L+145,15);ctx.fillStyle="#ffad69";ctx.fillText("Speed (km/s)",L+300,15);ctx.fillStyle="#aebdd0";ctx.textAlign="center";ctx.fillText("Time from catalogue epoch (days)",L+pw/2,h-5);
 }
-function backAll(){selected=-1;$("object-panel").classList.remove("open");if(highlight){scene.remove(highlight);highlight=null;}if(orbitLine){scene.remove(orbitLine);orbitLine.geometry.dispose();orbitLine=null;}fly={target:new THREE.Vector3(),camera:new THREE.Vector3(0,1.8,6.5),started:performance.now()};points.material.color.set("#ff895c");points.material.size=2.1;}
+function backAll(){selected=-1;$("object-panel").classList.remove("open");if(highlight){scene.remove(highlight);highlight=null;}if(orbitLine){scene.remove(orbitLine);orbitLine.geometry.dispose();orbitLine=null;}fly={target:new THREE.Vector3(),camera:new THREE.Vector3(0,1.8,6.5),started:performance.now()};if(points.material.uniforms)points.material.uniforms.selectedIndex.value=-1;}
 function search(){
  const q=$("object-search").value.trim().toLowerCase(),root=$("search-results");root.replaceChildren();if(!q)return;
  index.objects.map((o,i)=>({o,i})).filter(v=>(v.o.name+" "+v.o.id).toLowerCase().includes(q)).slice(0,15).forEach(({o,i})=>{const b=document.createElement("button");b.type="button";b.textContent=o.name;b.addEventListener("click",()=>{inspect(i,true,true);root.replaceChildren();$("object-search").value=o.name;});root.append(b);});

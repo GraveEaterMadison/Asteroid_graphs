@@ -13,6 +13,15 @@
 <div id="orbit-view" aria-label="Interactive three-dimensional solar system"><div class="orbit-loading">Preparing orbital positions…</div></div>
 
 <div id="search-panel" class="hud hud-search"><label for="object-search">FIND OBJECT</label><input id="object-search" type="search" placeholder="Name or designation" autocomplete="off"><div id="search-results" role="listbox"></div></div>
+<aside id="orbit-legend" class="orbit-legend" aria-label="Orbit class and hazard visibility">
+ <strong>Orbit class</strong>
+ <label><input type="checkbox" data-orbit-class="Atira" checked><i class="legend-dot atira"></i>Atira</label>
+ <label><input type="checkbox" data-orbit-class="Aten" checked><i class="legend-dot aten"></i>Aten</label>
+ <label><input type="checkbox" data-orbit-class="Apollo" checked><i class="legend-dot apollo"></i>Apollo</label>
+ <label><input type="checkbox" data-orbit-class="Amor" checked><i class="legend-dot amor"></i>Amor</label>
+ <label class="hazard-toggle"><input id="show-hazards" type="checkbox" checked>Mark potentially hazardous asteroids</label>
+ <p>Point sizes use a logarithmic diameter scale, not physical scale. Hollow points are estimated from H using assumed albedo 0.14.</p>
+</aside>
 <div id="time-panel" class="hud hud-time"><label for="epoch-slider">TIME</label><input id="epoch-slider" type="range" min="-365" max="365" value="0"><output id="epoch-label">Catalogue epoch</output></div>
 <div class="hud hud-help"><span>DRAG TO ROTATE · WHEEL / PINCH TO ZOOM · SELECT AN ASTEROID</span><button id="reset-view-desktop" type="button">Reset view</button></div>
 <aside id="object-panel" class="object-panel" aria-live="polite" aria-label="Asteroid details">
@@ -22,9 +31,14 @@
 <div class="object-metrics">
 <div><span>Distance from Sun</span><strong id="sun-distance">not measured</strong></div><div><span>Distance from Earth</span><strong id="earth-distance">not measured</strong></div><div><span>Heliocentric speed</span><strong id="heliocentric-speed">not measured</strong></div><div><span>Diameter</span><strong id="object-size">not measured</strong></div><div><span>Absolute magnitude H</span><strong id="object-h">not measured</strong></div>
 </div>
-<div class="size-section"><h2>Size scale</h2><div id="size-illustration" role="img" aria-label="Illustrative asteroid size"> <span>illustration</span></div><p id="size-caption">No measured size available.</p></div>
+<div class="size-section"><h2>Size scale</h2><div id="size-illustration" role="img" aria-label="Illustrative asteroid size"><span>illustration</span></div><p id="size-caption">No measured size available.</p>
+<div class="size-comparison" aria-label="Diameter compared with the 93 metre height of the Statue of Liberty">
+ <div class="comparison-row"><span>Asteroid</span><div class="comparison-track"><i id="comparison-object-bar"></i></div></div>
+ <div class="comparison-row"><span>Statue of Liberty</span><div class="comparison-track"><i id="comparison-landmark-bar"></i></div></div>
+ <p id="size-comparison-text">Select an asteroid with a reported or estimated diameter to compare it with the 93 m Statue of Liberty.</p>
+</div></div>
 <div id="detail-fields" class="detail-fields"></div><section class="distance-graph"><h2>Distance and speed over time</h2><canvas id="distance-speed-chart" width="720" height="220" aria-label="Calculated heliocentric distance and speed graph"></canvas><p>Two-body calculated values; not measured ephemerides. The orbit spans one complete osculating period; the graph spans one period centred on the catalogue epoch.</p></section><section class="approach-list"><h2>Close approaches</h2><p id="close-approach-data">not loaded</p></section><section class="discovery-data"><h2>Discovery</h2><p id="discovery-data">not loaded</p></section>
-<p class="method-note">Orbital positions are two-body calculations from JPL SBDB osculating elements. Earth is calculated with astronomy-engine in the J2000 ecliptic frame. This is an educational visualisation, not an orbit determination or hazard assessment.</p>
+<p class="method-note">Orbital positions are two-body calculations from JPL SBDB osculating elements. Planet paths are circular reference guides except Earth, which is calculated with astronomy-engine in the J2000 ecliptic frame. This is an educational visualisation, not an orbit determination or hazard assessment.</p>
 <details class="accuracy-section"><summary>About accuracy</summary><div id="validation-report" aria-live="polite"><p>Horizons validation is being loaded.</p></div></details>
 </aside>
 <div id="point-hover" class="point-hover" role="status" hidden></div>

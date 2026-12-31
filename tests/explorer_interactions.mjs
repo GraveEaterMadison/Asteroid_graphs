@@ -27,7 +27,12 @@ async function main(){
  const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(req.url,"http://localhost").pathname),rel=p==="/"?"index.html":p.slice(1),file=path.resolve(root,rel);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)){res.writeHead(404).end();return;}res.writeHead(200,{"Content-Type":mime[path.extname(file)]||"application/octet-stream"});fs.createReadStream(file).pipe(res);});
  await new Promise(r=>server.listen(0,"127.0.0.1",r));const url="http://127.0.0.1:"+server.address().port+"/explorer.html",browser=await chromium.launch({headless:true});
  try{
-  const desktop=await browser.newPage({viewport:{width:1280,height:900}});await ready(desktop,url);let p=await target(desktop);
+  const desktop=await browser.newPage({viewport:{width:1280,height:900}});await ready(desktop,url);
+  assert.equal(await desktop.locator("#orbit-legend [data-orbit-class]").count(),4,"four orbit classes have visibility toggles");
+  assert.match(await desktop.locator("#orbit-legend").textContent(),/not physical scale/,"point-size disclaimer is visible");
+  await desktop.locator('[data-orbit-class="Atira"]').uncheck();assert.equal(await desktop.locator('[data-orbit-class="Atira"]').isChecked(),false);await desktop.locator('[data-orbit-class="Atira"]').check();
+  await desktop.locator("#show-hazards").uncheck();assert.equal(await desktop.locator("#show-hazards").isChecked(),false);await desktop.locator("#show-hazards").check();
+  let p=await target(desktop);
   await desktop.mouse.move(p.x,p.y);await desktop.waitForFunction(()=>!document.querySelector("#point-hover").hidden);
   assert.equal((await desktop.locator("#point-hover").textContent()).trim(),p.name,"hover label shows point name");await closed(desktop,"hover must not select");
   await desktop.mouse.move(p.x,p.y);await desktop.mouse.down();await desktop.mouse.move(p.x+35,p.y+25,{steps:6});await desktop.mouse.up();await desktop.waitForTimeout(100);await closed(desktop,"mouse drag must not select");
@@ -39,6 +44,8 @@ async function main(){
   await desktop.screenshot({path:"artifacts/explorer/explorer-desktop-1280.png"});
 
   const phone=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});await ready(phone,url);
+  assert.equal(await phone.locator("#orbit-legend [data-orbit-class]").count(),4,"mobile legend exposes four orbit classes");
+  assert.equal(await phone.locator("#show-hazards").isVisible(),true,"hazard marker option is visible on mobile");
   const dims=await phone.evaluate(()=>({view:document.querySelector("#orbit-view").getBoundingClientRect().height,screen:innerHeight,footer:getComputedStyle(document.querySelector(".explorer-footer")).display}));
   assert.ok(dims.view>dims.screen*.88,"3D view occupies most of phone");assert.equal(dims.footer,"none");
   assert.equal(await phone.locator("#object-search").isVisible(),true,"search box is directly visible on mobile");
