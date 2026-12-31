@@ -28,8 +28,7 @@ function init3D(){
  new ResizeObserver(()=>{if(!renderer)return;camera.aspect=view.clientWidth/Math.max(view.clientHeight,1);camera.updateProjectionMatrix();renderer.setSize(view.clientWidth,view.clientHeight);}).observe(view);
  $("back-all").addEventListener("click",backAll);$("panel-close").addEventListener("click",backAll);
  $("panel-close").addEventListener("pointerdown",ev=>ev.stopPropagation());$("panel-close").addEventListener("click",ev=>ev.stopPropagation());
- $("reset-view").addEventListener("click",resetView);$("reset-view-desktop").addEventListener("click",resetView);
- $("search-toggle").addEventListener("click",()=>toggleMobileControl("search"));$("time-toggle").addEventListener("click",()=>toggleMobileControl("time"));
+ $("reset-view")?.addEventListener("click",resetView);$("reset-view-desktop")?.addEventListener("click",resetView);
  animate();
 }
 function addPlanetOrbit(radius,label,color){
@@ -48,7 +47,7 @@ function draw(r){
  points.geometry.dispose();points.geometry=new THREE.BufferGeometry();points.geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));points.geometry.computeBoundingSphere();
  earth.position.set(...r.earth);
  if(selected>=0)inspect(selected,false);
- if(initialTarget&&!targetOpened){const target=index.objects.findIndex(o=>String(o.id)===String(initialTarget));if(target>=0){targetOpened=true;inspect(target,true);}else{$("catalogue-count").textContent+=" · requested object not found";}}
+ if(initialTarget&&!targetOpened){const target=index.objects.findIndex(o=>String(o.id)===String(initialTarget));if(target>=0){targetOpened=true;inspect(target,true);}else if($("catalogue-count")){$("catalogue-count").textContent+=" · requested object not found";}}
 }
 function nearestPoint(clientX,clientY,maxPixels=18){
  if(!positions||!camera||!renderer)return -1;
@@ -211,10 +210,10 @@ async function loadValidation(){
 async function start(){
  try{
   const [meta,raw]=await Promise.all([fetch("neo-index.json").then(r=>{if(!r.ok)throw Error("catalogue HTTP "+r.status);return r.json();}),fetch("neo-orbits.bin").then(r=>{if(!r.ok)throw Error("orbit data HTTP "+r.status);return r.arrayBuffer();})]);
-  index=meta;buffer=raw;$("catalogue-count").textContent=meta.count.toLocaleString()+" near-Earth asteroids · JPL SBDB";
-  init3D();worker=new Worker("neo-worker.js");worker.onmessage=e=>draw(e.data);worker.onerror=e=>$("catalogue-count").textContent="Orbital worker error: "+e.message;
+  index=meta;buffer=raw;if($("catalogue-count"))$("catalogue-count").textContent=meta.count.toLocaleString()+" near-Earth asteroids · JPL SBDB";
+  init3D();worker=new Worker("neo-worker.js");worker.onmessage=e=>draw(e.data);worker.onerror=e=>{if($("catalogue-count"))$("catalogue-count").textContent="Orbital worker error: "+e.message;};
   $("epoch-slider").addEventListener("input",runModel);$("object-search").addEventListener("input",search);runModel();
- }catch(error){$("catalogue-count").textContent="Catalogue unavailable";view.textContent="JPL catalogue unavailable: "+error.message;}
+ }catch(error){if($("catalogue-count"))$("catalogue-count").textContent="Catalogue unavailable";view.textContent="JPL catalogue unavailable: "+error.message;}
 }
 const originalAnimate=animate;
 animate=function(){requestAnimationFrame(animate);if(fly){const t=Math.min(1,(performance.now()-fly.started)/900),s=t*t*(3-2*t);camera.position.lerpVectors(camera.position,fly.camera,.18);controls.target.lerp(fly.target,.18);if(t>=1)fly=null;}if(controls)controls.update();if(renderer)renderer.render(scene,camera);};

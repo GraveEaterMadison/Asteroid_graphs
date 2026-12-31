@@ -36,7 +36,8 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
       - name: Restore JPL response cache
-        uses: actions/cache@v4
+        id: jpl-cache
+        uses: actions/cache/restore@v4
         with:
           path: .cache/jpl
           key: jpl-api-cache-${{ github.run_id }}
@@ -57,10 +58,18 @@ jobs:
         run: python scripts/build_neo_catalogue.py --output-dir web --cache-dir .cache/neo
       - name: Build static Sky Finder ephemerides from JPL Horizons
         run: python scripts/build_sky_data.py --output web/sky-data.json --cache-dir .cache/jpl
+      - name: Save JPL response cache before later steps
+        if: always() && steps.jpl-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/jpl
+          key: jpl-api-cache-${{ github.run_id }}
       - name: Set up Node for mobile browser smoke test
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Check JavaScript syntax
+        run: find web tests scripts -type f \\( -name "*.js" -o -name "*.mjs" \\) -print0 | xargs -0 -n1 node --check
       - name: Check cached exact-fit diagnostics
         id: fit-cache
         env:

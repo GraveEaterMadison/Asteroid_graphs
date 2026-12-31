@@ -4,7 +4,9 @@ import http from "node:http";
 import path from "node:path";
 import { chromium } from "playwright";
 
-const root = path.resolve("web");\nconst screenshotDir = path.resolve("artifacts/layout");\nfs.mkdirSync(screenshotDir,{recursive:true});
+const root = path.resolve("web");
+const screenshotDir = path.resolve("artifacts/layout");
+fs.mkdirSync(screenshotDir,{recursive:true});
 const mime = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -36,13 +38,18 @@ async function main() {
         deviceScaleFactor: 1,
         timezoneId: "Asia/Kolkata"
       });
+      const pageErrors = [];
+      page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+      page.on("console", message => { if (message.type() === "error") pageErrors.push(message.text()); });
       await page.goto("http://127.0.0.1:" + address.port + "/", { waitUntil: "networkidle" });
       await page.waitForFunction(() => {
         const value = document.querySelector("#countdown")?.textContent || "";
         return value.trim() !== "" && !value.includes("Calculating");
       }, { timeout: 15000 });
 
-      const result = await page.evaluate(() => ({\n        navTabs: [...document.querySelectorAll(".site-nav .nav-tab")].map(a=>a.textContent.trim()),\n        activeTab: document.querySelector(".site-nav .nav-tab.active span:last-child")?.textContent.trim(),
+      const result = await page.evaluate(() => ({
+        navTabs: [...document.querySelectorAll(".site-nav .nav-tab")].map(a=>a.querySelector(":scope > span:last-child")?.textContent.trim()),
+        activeTab: document.querySelector(".site-nav .nav-tab.active > span:last-child")?.textContent.trim(),
         viewportWidth: window.innerWidth,
         documentWidth: document.documentElement.scrollWidth,
         title: document.title,
@@ -59,7 +66,10 @@ async function main() {
         loadingDash: [...document.querySelectorAll("body *")].some((node) =>
           node.children.length === 0 && node.textContent.trim() === "—")
       }));
-      assert.equal(result.documentWidth, result.viewportWidth, "page must not overflow horizontally");\n      assert.deepEqual(result.navTabs,["Apophis","3D Explorer","Graphs"],"all pages share the same three tabs");\n      assert.ok(result.activeTab,"current tab must be active");\n      if(width===390) await page.screenshot({path:path.join(screenshotDir,"apophis-390.png"),fullPage:true});
+      assert.equal(result.documentWidth, result.viewportWidth, "page must not overflow horizontally");
+      assert.deepEqual(result.navTabs,["Apophis","3D Explorer","Graphs"],"all pages share the same three tabs");
+      assert.ok(result.activeTab,"current tab must be active");
+      if(width===390) await page.screenshot({path:path.join(screenshotDir,"apophis-390.png"),fullPage:true});
       assert.match(result.headline, /Apophis passes Earth in April 2029/);
       assert.match(result.localApproachDate, /Apr 14, 2029/, "India local date must be 14 April 2029");
       assert.ok(result.approachRows > 0, "the close-approach table should render");
@@ -147,8 +157,14 @@ async function main() {
       assert.ok(await page.locator("#preset").count(), "Analysis must expose presets");
       assert.ok(await page.locator("#export-csv").isEnabled(), "Analysis must enable CSV export");
       assert.ok(await page.locator("#export-png").isEnabled(), "Analysis must enable PNG export");
-      assert.equal(analysis.documentWidth, analysis.viewportWidth, "Analysis must not overflow horizontally");\n      assert.ok(await page.locator(".preset-choice").count()>=5,"preset row must be available");\n      assert.ok(await page.locator(".customise-sheet summary").count(),"custom controls must be in a sheet");\n      assert.ok(await page.locator(".graph-subtab[data-view=size]").count(),"size analysis has its own sub-tab");\n      if(width===390) await page.screenshot({path:path.join(screenshotDir,"graphs-390.png"),fullPage:true});
-      if(width===390){await page.goto("http://127.0.0.1:"+address.port+"/explorer.html",{waitUntil:"networkidle"});await page.waitForFunction(()=>document.querySelector("#orbit-view canvas"),{timeout:30000});await page.screenshot({path:path.join(screenshotDir,"explorer-390.png"),fullPage:false});}\n      await page.close();
+      assert.equal(analysis.documentWidth, analysis.viewportWidth, "Analysis must not overflow horizontally");
+      assert.ok(await page.locator(".preset-choice").count()>=5,"preset row must be available");
+      assert.ok(await page.locator(".customise-sheet summary").count(),"custom controls must be in a sheet");
+      assert.ok(await page.locator(".graph-subtab[data-view=size]").count(),"size analysis has its own sub-tab");
+      if(width===390) await page.screenshot({path:path.join(screenshotDir,"graphs-390.png"),fullPage:true});
+      if(width===390){await page.goto("http://127.0.0.1:"+address.port+"/explorer.html",{waitUntil:"networkidle"});await page.waitForFunction(()=>document.querySelector("#orbit-view canvas"),{timeout:30000});await page.screenshot({path:path.join(screenshotDir,"explorer-390.png"),fullPage:false});}
+      assert.deepEqual(pageErrors, [], "page must not emit JavaScript or console errors: " + pageErrors.join("\n"));
+      await page.close();
     }
     console.log("Almanac layout smoke tests passed at 390px and 1280px.");
   } finally {
