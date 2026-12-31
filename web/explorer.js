@@ -80,7 +80,7 @@ function runModel(){
  worker.postMessage({buffer:buffer.slice(0),offsetDays:days,earthPosition:earthEcliptic(days)});
 }
 function draw(r){
- positions=new Float32Array(r.positions);speeds=new Float32Array(r.speeds);currentDays=Number($("epoch-slider").value)||0;
+ positions=new Float32Array(r.positions);for(let q=0;q<positions.length;q++)if(!Number.isFinite(positions[q]))positions[q]=0;speeds=new Float32Array(r.speeds);currentDays=Number($("epoch-slider").value)||0;
  const colors=new Float32Array(index.objects.length*3),sizes=new Float32Array(index.objects.length),estimated=new Float32Array(index.objects.length),visible=new Float32Array(index.objects.length),hazards=[];
  index.objects.forEach((o,i)=>{
   const cls=orbitClass(o),color=new THREE.Color(ORBIT_COLORS[cls]||ORBIT_COLORS.Other),diameter=diameterFor(o),q=i*3;
@@ -95,7 +95,7 @@ function draw(r){
  points.geometry.setAttribute("pointSize",new THREE.BufferAttribute(sizes,1));
  points.geometry.setAttribute("estimated",new THREE.BufferAttribute(estimated,1));
  points.geometry.setAttribute("pointIndex",new THREE.BufferAttribute(Float32Array.from(index.objects.map((_,i)=>i)),1));
- points.geometry.setAttribute("visiblePoint",new THREE.BufferAttribute(visible,1));points.geometry.computeBoundingSphere();
+ points.geometry.setAttribute("visiblePoint",new THREE.BufferAttribute(visible,1));
  hazardPoints.geometry.dispose();hazardPoints.geometry=new THREE.BufferGeometry();hazardPoints.geometry.setAttribute("position",new THREE.BufferAttribute(new Float32Array(hazards.flat()),3));
  planetBodies.forEach(({body,radius,period,phase,label})=>{if(label==="Earth")body.position.set(...r.earth);else{const a=(currentDays/period)*Math.PI*2+phase;body.position.set(Math.cos(a)*radius,Math.sin(a)*radius,0);}});
  if(selected>=0)inspect(selected,false);
