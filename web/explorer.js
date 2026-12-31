@@ -29,10 +29,10 @@ function init3D(){
   transparent:true,depthWrite:false,uniforms:{selectedIndex:{value:-1}},
   vertexShader:`attribute vec3 pointColor;attribute float pointSize;attribute float estimated;attribute float pointIndex;attribute float visiblePoint;varying vec3 vColor;varying float vEstimated;varying float vIndex;varying float vVisible;void main(){vColor=pointColor;vEstimated=estimated;vIndex=pointIndex;vVisible=visiblePoint;vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=pointSize;}`,
   fragmentShader:`uniform float selectedIndex;varying vec3 vColor;varying float vEstimated;varying float vIndex;varying float vVisible;void main(){if(vVisible<0.5)discard;vec2 p=gl_PointCoord-vec2(0.5);float d=length(p);if(d>0.5)discard;if(vEstimated>0.5&&d<0.22)discard;float alpha=(selectedIndex>=0.0&&abs(vIndex-selectedIndex)>0.5)?0.16:0.98;float boost=(selectedIndex>=0.0&&abs(vIndex-selectedIndex)<0.5)?1.18:1.0;gl_FragColor=vec4(min(vColor*boost,vec3(1.0)),alpha);}`
- }));points.frustumCulled=false;scene.add(points);
+ }));points.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1000);points.frustumCulled=false;scene.add(points);
  const hazardGeometry=new THREE.BufferGeometry();hazardGeometry.setAttribute("position",new THREE.BufferAttribute(new Float32Array(0),3));
  hazardPoints=new THREE.Points(hazardGeometry,new THREE.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:`void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=13.0;}`,fragmentShader:`void main(){float d=length(gl_PointCoord-vec2(0.5));if(d<0.32||d>0.5)discard;gl_FragColor=vec4(0.94,0.89,0.22,0.98);}`}));
- hazardPoints.frustumCulled=false;scene.add(hazardPoints);
+ hazardPoints.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1000);hazardPoints.frustumCulled=false;scene.add(hazardPoints);
  document.querySelectorAll("[data-orbit-class]").forEach(input=>input.addEventListener("change",()=>{ORBIT_ENABLED[input.dataset.orbitClass]=input.checked;refreshPointVisibility();}));
  $("show-hazards")?.addEventListener("change",ev=>{if(hazardPoints)hazardPoints.visible=ev.target.checked;});
 
@@ -95,8 +95,8 @@ function draw(r){
  points.geometry.setAttribute("pointSize",new THREE.BufferAttribute(sizes,1));
  points.geometry.setAttribute("estimated",new THREE.BufferAttribute(estimated,1));
  points.geometry.setAttribute("pointIndex",new THREE.BufferAttribute(Float32Array.from(index.objects.map((_,i)=>i)),1));
- points.geometry.setAttribute("visiblePoint",new THREE.BufferAttribute(visible,1));
- hazardPoints.geometry.dispose();hazardPoints.geometry=new THREE.BufferGeometry();hazardPoints.geometry.setAttribute("position",new THREE.BufferAttribute(new Float32Array(hazards.flat()),3));
+ points.geometry.setAttribute("visiblePoint",new THREE.BufferAttribute(visible,1));points.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1000);
+ hazardPoints.geometry.dispose();hazardPoints.geometry=new THREE.BufferGeometry();hazardPoints.geometry.setAttribute("position",new THREE.BufferAttribute(new Float32Array(hazards.flat()),3));hazardPoints.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1000);
  planetBodies.forEach(({body,radius,period,phase,label})=>{if(label==="Earth")body.position.set(...r.earth);else{const a=(currentDays/period)*Math.PI*2+phase;body.position.set(Math.cos(a)*radius,Math.sin(a)*radius,0);}});
  if(selected>=0)inspect(selected,false);
  if(initialTarget&&!targetOpened){const target=index.objects.findIndex(o=>String(o.id)===String(initialTarget));if(target>=0){targetOpened=true;inspect(target,true);}else if($("catalogue-count")){$("catalogue-count").textContent+=" · requested object not found";}}
