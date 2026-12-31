@@ -83,9 +83,11 @@ function draw(r){
  positions=new Float32Array(r.positions);speeds=new Float32Array(r.speeds);currentDays=Number($("epoch-slider").value)||0;
  const colors=new Float32Array(index.objects.length*3),sizes=new Float32Array(index.objects.length),estimated=new Float32Array(index.objects.length),visible=new Float32Array(index.objects.length),hazards=[];
  index.objects.forEach((o,i)=>{
-  const cls=orbitClass(o),color=new THREE.Color(ORBIT_COLORS[cls]||ORBIT_COLORS.Other),diameter=diameterFor(o);
-  colors.set([color.r,color.g,color.b],i*3);sizes[i]=pointSize(diameter.value);estimated[i]=diameter.estimated?1:0;visible[i]=cls==="Other"||ORBIT_ENABLED[cls]?1:0;
-  if(isPotentiallyHazardous(o))hazards.push(positions.slice(i*3,i*3+3));
+  const cls=orbitClass(o),color=new THREE.Color(ORBIT_COLORS[cls]||ORBIT_COLORS.Other),diameter=diameterFor(o),q=i*3;
+  const validPosition=Number.isFinite(positions[q])&&Number.isFinite(positions[q+1])&&Number.isFinite(positions[q+2]);
+  if(!validPosition){positions[q]=0;positions[q+1]=0;positions[q+2]=0;}
+  colors.set([color.r,color.g,color.b],i*3);sizes[i]=pointSize(diameter.value);estimated[i]=diameter.estimated?1:0;visible[i]=validPosition&&(cls==="Other"||ORBIT_ENABLED[cls])?1:0;
+  if(validPosition&&isPotentiallyHazardous(o))hazards.push(positions.slice(i*3,i*3+3));
  });
  points.geometry.dispose();points.geometry=new THREE.BufferGeometry();
  points.geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
