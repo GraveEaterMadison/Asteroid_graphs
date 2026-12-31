@@ -41,8 +41,8 @@ async function main(){
   const phone=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});await ready(phone,url);
   const dims=await phone.evaluate(()=>({view:document.querySelector("#orbit-view").getBoundingClientRect().height,screen:innerHeight,footer:getComputedStyle(document.querySelector(".explorer-footer")).display}));
   assert.ok(dims.view>dims.screen*.88,"3D view occupies most of phone");assert.equal(dims.footer,"none");
-  await phone.locator("#search-toggle").click();assert.equal(await phone.locator("#object-search").isVisible(),true);await phone.locator("#search-toggle").click();
-  await phone.locator("#time-toggle").click();assert.equal(await phone.locator("#epoch-slider").isVisible(),true);await phone.locator("#time-toggle").click();
+  assert.equal(await phone.locator("#object-search").isVisible(),true,"search box is directly visible on mobile");
+  assert.equal(await phone.locator("#epoch-slider").isVisible(),true,"time slider is directly visible on mobile");
   p=await target(phone);await phone.touchscreen.tap(p.x,p.y);await phone.waitForFunction(()=>document.querySelector("#object-panel").classList.contains("open"));
   assert.equal((await phone.locator("#object-name").textContent()).trim(),p.name,"touch tap selects");
   await phone.locator("#panel-close").tap();await phone.waitForTimeout(400);await closed(phone,"touch close must not select");await phone.locator("#reset-view").click();
@@ -57,7 +57,7 @@ async function main(){
   assert.equal((await phone.locator("#object-name").textContent()).trim(),p.name,"tap after drag and pinch still selects");
   await phone.locator("#panel-close").tap();await phone.waitForTimeout(400);await closed(phone,"panel stays closed after pinch and tap");
   await phone.screenshot({path:"artifacts/explorer/explorer-phone-390.png"});
-  console.log("Explorer interaction tests passed: mouse hover, tap, drag, long-press, right-click; touch tap, drag, pinch; close panel and mobile controls.");
+  console.log("Explorer interaction tests passed: mouse hover, tap, drag, long-press, right-click; touch tap, drag, pinch; close panel and always-visible search/time controls.");
  }finally{await browser.close();await new Promise(r=>server.close(r));}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

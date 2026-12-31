@@ -107,13 +107,6 @@ function resetView(){
  if(orbitLine){scene.remove(orbitLine);orbitLine.geometry.dispose();orbitLine=null;}
  $("object-panel").classList.remove("open");points.material.color.set("#ff895c");points.material.size=2.1;
 }
-function toggleMobileControl(which){
- const isSearch=which==="search",panel=$(isSearch?"search-panel":"time-panel"),button=$(isSearch?"search-toggle":"time-toggle");
- const opening=!panel.classList.contains("is-open");
- $("search-panel").classList.remove("is-open");$("time-panel").classList.remove("is-open");
- $("search-toggle").setAttribute("aria-expanded","false");$("time-toggle").setAttribute("aria-expanded","false");
- if(opening){panel.classList.add("is-open");button.setAttribute("aria-expanded","true");if(isSearch)$("object-search").focus();}
-}
 function asteroidState(i,days){
  const v=new DataView(buffer),base=i*72,el=[];for(let k=0;k<7;k++)el.push(v.getFloat64(base+k*8,true));
  const [a,e,inc,node,argp,m0,n]=el,M=(m0+n*days)*DEG;let E=M;

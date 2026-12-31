@@ -339,7 +339,7 @@ def build_data(cache_dir: Path, *, now=None):
             "format": "json", "COMMAND": "'99942'", "OBJ_DATA": "NO",
             "MAKE_EPHEM": "YES", "EPHEM_TYPE": "OBSERVER", "CENTER": "coord",
             "COORD_TYPE": "GEODETIC",
-            "SITE_COORD": f'{city["longitude"]},{city["latitude"]},{city["altitude_m"] / 1000}',
+            "SITE_COORD": f'"{city["longitude"]},{city["latitude"]},{city["altitude_m"] / 1000}"',
             "TLIST": f"'{apophis_approach['date_utc'].replace('T', ' ').replace('Z', '')}'",
             "TLIST_TYPE": "CAL", "TIME_TYPE": "UT", "QUANTITIES": "'4,20,23'",
             "ANG_FORMAT": "DEG", "CSV_FORMAT": "YES", "TIME_DIGITS": "SECONDS"
