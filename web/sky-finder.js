@@ -65,10 +65,11 @@
       $("sky-time-label").textContent=stamp.toLocaleString(undefined,{timeZone:city.timezone,dateStyle:"medium",timeStyle:"short"})+" · "+city.name;
       $("sky-brightness").textContent=mag==null?"Apparent V magnitude not reported by Horizons":"Apparent brightness: V "+mag.toFixed(1)+" mag (JPL Horizons)";
       $("sky-visibility").textContent=target.altitude_deg<0?"Below the horizon — not visible from "+city.name+" at this time.":mag==null?"Above the horizon; brightness unavailable, so naked-eye visibility cannot be assessed.":mag<=6?"Above the horizon · V "+mag.toFixed(1)+"; potentially visible to the naked eye under dark, clear skies.":"Above the horizon · V "+mag.toFixed(1)+"; not visible to the naked eye.";
-      const x=i=>20+i/(points.length-1)*560,y=a=>140-(a+90)/180*130;
-      $("sky-path-line").setAttribute("d",points.map((p,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(p.altitude_deg).toFixed(1)).join(" "));
-      $("sky-path-point").setAttribute("cx",x(pathPointIndex));$("sky-path-point").setAttribute("cy",y(target.altitude_deg));
-      $("sky-path-caption").textContent="JPL Horizons · 30-minute samples · "+points.length+" points · source times UTC; labels shown in "+city.timezone+".";
+      const x=az=>20+norm(az)/360*560,y=alt=>140-(alt+90)/180*130;
+      const path=points.map((p,i)=>{const wrapped=i>0&&Math.abs(p.azimuth_deg-points[i-1].azimuth_deg)>180;return (i===0||wrapped?"M":"L")+x(p.azimuth_deg).toFixed(1)+" "+y(p.altitude_deg).toFixed(1);}).join(" ");
+      $("sky-path-line").setAttribute("d",path);
+      $("sky-path-point").setAttribute("cx",x(target.azimuth_deg));$("sky-path-point").setAttribute("cy",y(target.altitude_deg));
+      $("sky-path-caption").textContent="Sky track in azimuth and altitude · 30-minute JPL Horizons samples · times shown in "+city.timezone+". The dashed line is the horizon.";
     }else{
       slider.disabled=true;$("sky-time-label").textContent="Only the closest-approach snapshot is available for this city.";
       const target=city.apophis,mag=target.apparent_magnitude;
