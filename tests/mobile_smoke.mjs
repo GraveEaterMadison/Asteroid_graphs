@@ -75,6 +75,27 @@ async function main() {
       assert.ok(result.approachRows > 0, "the close-approach table should render");
       assert.equal(result.scaleRows, 10, "the distance scale should plot ten passes");
       assert.ok(result.diagram && result.city && result.birthday && result.about && result.scout);
+      const skyCheck = await page.evaluate(async () => {
+        const d = await fetch("sky-data.json").then(r => r.json());
+        const required = ["kolkata","delhi","london","cape-town"];
+        return required.map(id => {
+          const city = d.cities.find(item => item.id === id);
+          return {id,points:city?.sky_path?.points?.length || 0,brightness:city?.apophis?.apparent_magnitude};
+        });
+      });
+      assert.deepEqual(skyCheck.map(item=>item.id),["kolkata","delhi","london","cape-town"]);
+      assert.ok(skyCheck.every(item=>item.points>=40),"each required city must have a full Horizons sky path");
+      assert.ok(await page.locator("#sky-time-slider").count(),"time slider must be present");
+      await page.locator("#city-select").selectOption("kolkata");
+      await page.waitForFunction(()=>document.querySelector("#sky-time-label").textContent.includes("Kolkata"));
+      assert.match(await page.locator("#sky-brightness").textContent(),/V /);
+      assert.ok((await page.locator("#sky-path-line").getAttribute("d")).startsWith("M"));
+      await page.locator("#sky-time-slider").fill("0");
+      assert.ok(await page.locator("#sky-visibility").textContent().length>10);
+      await page.locator("#city-select").selectOption("cape-town");
+      await page.waitForFunction(()=>document.querySelector("#sky-time-label").textContent.includes("Cape Town"));
+      assert.ok(await page.locator("#sky-add-calendar").isVisible());
+      assert.ok(await page.locator("#sky-share-card").isVisible());
       assert.ok(await page.locator("#sky-finder-title").count(), "Sky Finder should render");
       assert.ok(result.scoutRows >= 0, "Scout board must render candidates or an empty state");
       await page.evaluate(() => renderScout({available:true,count:0,candidates:[]}));
