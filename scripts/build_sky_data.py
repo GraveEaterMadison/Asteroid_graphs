@@ -17,7 +17,7 @@ CITIES=[
  {"id":"tokyo","name":"Tokyo","latitude":35.6762,"longitude":139.6503,"altitude_m":40,"timezone":"Asia/Tokyo"},
  {"id":"sydney","name":"Sydney","latitude":-33.8688,"longitude":151.2093,"altitude_m":58,"timezone":"Australia/Sydney"},
 ]
-PATH_CITY_IDS={"kolkata","delhi","london","cape-town"}
+PATH_CITY_IDS={"kolkata","delhi","mumbai","london","new-york","tokyo","sydney","cape-town"}
 MOON_CITY_IDS={"kolkata","delhi","mumbai"}
 CITIES.append({"id":"cape-town","name":"Cape Town","latitude":-33.9249,"longitude":18.4241,"altitude_m":25,"timezone":"Africa/Johannesburg"})
 
