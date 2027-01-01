@@ -61,6 +61,21 @@ def test_horizons_observer_csv_parser():
     assert parsed["apparent_magnitude"] == pytest.approx(12.7)
 
 
+def test_horizons_observer_parser_uses_named_columns_when_csv_is_short():
+    text = (
+        "Date__(UT), dummy, Azi_(a-app), Elev_(a-app), APmag\n"
+        "$SOE\n"
+        "2029-Apr-13 21:45:03.528, 1, 245.6, -4.5, 5.7\n"
+        "$EOE"
+    )
+    parsed = site_data.parse_horizons_observer(text)
+    assert parsed["available"] is True
+    assert parsed["date_utc"] == "2029-Apr-13 21:45:03.528"
+    assert parsed["azimuth_deg"] == pytest.approx(245.6)
+    assert parsed["altitude_deg"] == pytest.approx(-4.5)
+    assert parsed["apparent_magnitude"] == pytest.approx(5.7)
+
+
 def test_sentry_summary_does_not_claim_removed_means_zero_risk():
     summary = site_data.sentry_plain_language({
         "error": "specified object removed", "removed": "2021-02-21 08:22:28"
