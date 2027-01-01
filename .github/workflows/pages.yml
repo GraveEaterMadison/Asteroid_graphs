@@ -71,6 +71,8 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           find web tests scripts -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
+      - name: Test countdown wording and navigation colours
+        run: node tests/countdown_navigation.test.mjs
       - name: Check cached exact-fit diagnostics
         id: fit-cache
         env:
