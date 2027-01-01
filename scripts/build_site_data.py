@@ -207,22 +207,36 @@ def parse_horizons_observer(result_text):
     import io
     if not isinstance(result_text, str) or "$$SOE" not in result_text or "$$EOE" not in result_text:
         return {"available": False, "reason": "No observer ephemeris row returned"}
+    header_line = next((line for line in result_text.split("$$SOE", 1)[0].splitlines()
+                        if "Azi_(a-app)" in line and "Elev_(a-app)" in line), None)
+    if header_line:
+        headers = [value.strip() for value in next(csv.reader([header_line], skipinitialspace=True))]
+        try:
+            az_index = headers.index("Azi_(a-app)")
+            alt_index = headers.index("Elev_(a-app)")
+        except ValueError:
+            return {"available": False, "reason": "Horizons observer columns not recognized"}
+        mag_index = headers.index("APmag") if "APmag" in headers else None
+    else:
+        az_index, alt_index, mag_index = -3, -2, -1
     block = result_text.split("$$SOE", 1)[1].split("$$EOE", 1)[0].strip()
     for row in csv.reader(io.StringIO(block), skipinitialspace=True):
-        if len(row) < 6:
-            continue
         try:
+            if len(row) < 3:
+                continue
+            azimuth = float(row[az_index].strip())
+            altitude = float(row[alt_index].strip())
+            magnitude = _number(row[mag_index].strip()) if mag_index is not None else None
             return {
                 "available": True,
                 "date_utc": row[0].strip(),
-                "azimuth_deg": float(row[-3].strip()),
-                "altitude_deg": float(row[-2].strip()),
-                "apparent_magnitude": _number(row[-1].strip()),
+                "azimuth_deg": azimuth,
+                "altitude_deg": altitude,
+                "apparent_magnitude": magnitude,
             }
         except (ValueError, IndexError):
             continue
     return {"available": False, "reason": "Horizons observer row could not be parsed"}
-
 
 def normalize_scout_summary(payload):
     """Normalize JPL Scout's unconfirmed-object summary for static display."""
