@@ -37,7 +37,7 @@
   function nearest(lat,lon,cities) {
     return cities.map(c=>({...c,distance:2*6371*Math.asin(Math.sqrt(Math.sin((lat-c.latitude)*Math.PI/360)**2+Math.cos(lat*Math.PI/180)*Math.cos(c.latitude*Math.PI/180)*Math.sin((lon-c.longitude)*Math.PI/360)**2))})).sort((a,b)=>a.distance-b.distance)[0];
   }
-  let data=null,city=null,observer=null,locationDistanceKm=0,sensorHeading=null,manualHeading=0,sensorActive=false,lastOrientation=null,magneticDeclination=0,phonePitch=null;
+  let data=null,city=null,observer=null,locationDistanceKm=0,sensorHeading=null,manualHeading=0,sensorActive=false,lastOrientation=null,magneticDeclination=0,phonePitch=null,pathPointIndex=24;
   function status(message){$("sky-finder-status").textContent=message;}
   function setCompassAvailable(available) {
     $("sky-compass").hidden=!available;
@@ -67,12 +67,12 @@
   function updateArrow() {
     if(!city||!isCovered(locationDistanceKm))return;
     const heading=sensorActive&&sensorHeading!==null?sensorHeading:manualHeading;
-    const delta=signedDelta(city.apophis.azimuth_deg,heading);
+    const target=currentTarget()||city.apophis;\n    const delta=signedDelta(target.azimuth_deg,heading);
     document.querySelector(".sky-compass-ring svg").style.transform="rotate("+delta+"deg)";
     document.querySelector(".sky-compass-rose").style.transform="rotate("+roseRotation(heading)+"deg)";
-    const bearingText=sensorActive&&sensorHeading!==null?turnInstruction(city.apophis.azimuth_deg,heading):"Target bearing "+city.apophis.azimuth_deg.toFixed(1)+"° true";
+    const bearingText=sensorActive&&sensorHeading!==null?turnInstruction(target.azimuth_deg,heading):"Target bearing "+target.azimuth_deg.toFixed(1)+"° true";
     $("sky-manual-value").textContent=norm(heading).toFixed(0)+"° true · "+compass(heading);
-    $("sky-manual-guidance").textContent=bearingText+" · "+tiltInstruction(city.apophis.altitude_deg,phonePitch);
+    $("sky-manual-guidance").textContent=bearingText+" · "+tiltInstruction(target.altitude_deg,phonePitch);
   }
   function selectCity(c,distance=0) {
     city=c;observer={latitude:c.latitude,longitude:c.longitude,altitude_m:c.altitude_m};locationDistanceKm=distance;
@@ -114,6 +114,30 @@
     if(!data)return;
     const c=data.cities.find(x=>x.id===$("city-select").value);
     if(c)selectCity(c,0);
+  });
+  $("sky-time-slider").addEventListener("input",event=>{pathPointIndex=Number(event.target.value);render();});
+  $("sky-add-calendar").addEventListener("click",()=>{
+    if(!city?.sky_path?.points?.length){$("sky-share-status").textContent="A full Horizons path is not available for this city.";return;}
+    const pts=city.sky_path.points,stamp=p=>new Date(p.date_utc+" UTC").toISOString().replace(/[-:]/g,"").replace(/\\.\\d{3}Z$/,"Z");
+    const best=pts.reduce((a,b)=>b.altitude_deg>a.altitude_deg?b:a,pts[0]);
+    const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//The Orbital Almanac//Apophis Sky Finder//EN","BEGIN:VEVENT","UID:apophis-2029-"+city.id+"@orbital-almanac","DTSTAMP:"+stamp(pts[0]),"DTSTART:"+stamp(pts[0]),"DTEND:"+stamp(pts[pts.length-1]),"SUMMARY:Apophis observing window — "+city.name,"DESCRIPTION:Best sampled altitude "+best.altitude_deg.toFixed(1)+" degrees; apparent V magnitude "+(best.apparent_magnitude==null?"not reported":best.apparent_magnitude.toFixed(1))+". JPL Horizons topocentric ephemeris.","END:VEVENT","END:VCALENDAR"].join("\\r\\n");
+    const url=URL.createObjectURL(new Blob([ics],{type:"text/calendar;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="apophis-2029-"+city.id+".ics";a.click();URL.revokeObjectURL(url);
+    $("sky-share-status").textContent="Calendar file prepared for "+city.name+".";
+  });
+  $("sky-share-card").addEventListener("click",async()=>{
+    const target=currentTarget()||city?.apophis;if(!target||!city)return;
+    const canvas=document.createElement("canvas");canvas.width=1200;canvas.height=630;
+    const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,1200,630);ctx.strokeStyle="#171717";ctx.lineWidth=3;ctx.strokeRect(40,40,1120,550);
+    ctx.fillStyle="#171717";ctx.font="600 30px Arial";ctx.fillText("THE ORBITAL ALMANAC · APOPHIS 2029",85,120);
+    ctx.font="600 66px Georgia";ctx.fillText(city.name,85,225);ctx.fillText(compass(target.azimuth_deg)+" · "+target.azimuth_deg.toFixed(1)+"°",85,315);
+    ctx.font="32px Arial";ctx.fillText("Altitude "+target.altitude_deg.toFixed(1)+"° · "+(target.altitude_deg<0?"BELOW HORIZON":"ABOVE HORIZON"),85,390);
+    ctx.fillText("V magnitude "+(target.apparent_magnitude==null?"not reported":target.apparent_magnitude.toFixed(1)),85,455);
+    ctx.font="22px Arial";ctx.fillStyle="#555";ctx.fillText("JPL Horizons · "+target.date_utc+" UTC",85,530);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+    if(blob&&navigator.share&&navigator.canShare?.({files:[new File([blob],"apophis-sky-"+city.id+".png",{type:"image/png"})]})){
+      await navigator.share({title:"Apophis sky view · "+city.name,files:[new File([blob],"apophis-sky-"+city.id+".png",{type:"image/png"})]});
+    }else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText("Apophis from "+city.name+": azimuth "+target.azimuth_deg.toFixed(1)+"°, altitude "+target.altitude_deg.toFixed(1)+"°, V "+(target.apparent_magnitude??"not reported")+". JPL Horizons.");}
+    $("sky-share-status").textContent="Sky view shared or details copied.";
   });
   $("sky-manual-heading").addEventListener("input",event=>{
     sensorActive=false;sensorHeading=null;manualHeading=Number(event.target.value);updateArrow();
