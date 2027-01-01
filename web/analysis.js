@@ -56,7 +56,14 @@ function drawSizeDistribution(){
  if(upperActive){summary.textContent="FIT DISABLED: an upper diameter filter is active (Dmax = "+$("diameter-max").value+" km). This implementation does not use a doubly-truncated likelihood; clear the upper diameter filter before fitting.";Plotly.react("size-slope-plot",[],{...base,title:{text:"Slope fit disabled by upper diameter filter",x:0,xanchor:"left"}});return;}
  summary.textContent="Loading exact all-cutoff diagnostics…";
  function render(r){
-  if(run!==sizeWorkerRun)return;if(r.error){summary.textContent="Fit diagnostics failed: "+r.error;return;}
+  if(run!==sizeWorkerRun)return;
+  if(r.status==="pending"){
+   summary.textContent="Exact size-fit diagnostics are pending for this catalogue. No previous fit is being shown; completed results will appear after the exact-fit workflow finishes and the site is redeployed.";
+   Plotly.react("size-slope-plot",[],{...base,title:{text:"Waiting for completed exact-fit diagnostics",x:0,xanchor:"left"}});
+   return;
+  }
+  if(r.status!=="completed"){summary.textContent="Fit diagnostics have an unsupported status; no fit is displayed.";return;}
+  if(r.error){summary.textContent="Fit diagnostics failed: "+r.error;return;}
   const measuredFit=r.measured,hFit=r.h;
   function addFit(f,values,name){if(!f?.best)return;const lo=f.best.minDiameter,hi=Math.max(...values),xs=Array.from({length:60},(_,i)=>lo*Math.pow(hi/lo,i/59));traces.push({type:"scatter",mode:"lines",name:name+" KS-selected fit",x:xs,y:xs.map(x=>f.best.n*Math.pow(x/lo,-f.best.beta)),line:{dash:"dash",width:2},hovertemplate:"Fit: %{y:.3g} above %{x:.4g} km<extra></extra>"});}
   addFit(measuredFit,measured,"SBDB-reported diameters");addFit(hFit,hBase,"H-based estimates");
@@ -69,7 +76,7 @@ function drawSizeDistribution(){
   summary.textContent=fitLine("SBDB-reported diameters",measuredFit,.525)+"\n"+fitLine("H-based diameters (reference pV=0.147)",hFit,.010)+"\nH rounding test (uniform ±0.05 mag; "+round.replicates+" realisations): β median "+round.beta.median.toFixed(3)+" (5–95% "+round.beta.low.toFixed(3)+"–"+round.beta.high.toFixed(3)+"); exact KS median "+round.ks.median.toFixed(4)+" (5–95% "+round.ks.low.toFixed(4)+"–"+round.ks.high.toFixed(4)+"); selected Dmin median "+round.dmin.median.toPrecision(4)+" km.\nObject-to-object albedo test (illustrative independent log-uniform pV=0.05–0.50 per object; "+hetero.replicates+" realisations): β median "+hetero.beta.median.toFixed(3)+" (5–95% "+hetero.beta.low.toFixed(3)+"–"+hetero.beta.high.toFixed(3)+"); Δβ vs constant-albedo fit = "+(hetero.beta.median-hFit.best.beta).toFixed(3)+"; Dmin median "+hetero.dmin.median.toPrecision(4)+" km. This is a sensitivity scenario, not measured albedos.\nAlbedo assumption rescales Dmin, not β, when the same pV is applied to every object. A spread of albedos between objects can change β. Clauset rejection threshold: p ≤ 0.1. Known catalogue sample is biased and no survey-completeness correction is applied.\nBootstrap replicates: "+r.bootstrapReplicates+".";
  }
  if(!hasFilters){
-  fetch("size-fit-diagnostics.json").then(res=>{if(!res.ok)throw Error("precomputed diagnostics unavailable");return res.json();}).then(render).catch(()=>{if(run===sizeWorkerRun){summary.textContent="No completed fit matches this catalogue snapshot yet. The separate exact-fit workflow has been queued; results will appear after its calculation finishes and the next site deployment.";Plotly.react("size-slope-plot",[],{...base,title:{text:"Waiting for completed exact-fit diagnostics",x:0,xanchor:"left"}});}});
+  fetch("size-fit-diagnostics.json").then(res=>{if(!res.ok)throw Error("size-fit-diagnostics.json returned HTTP "+res.status);return res.json();}).then(render).catch(error=>{if(run===sizeWorkerRun){summary.textContent="Fit diagnostics could not be loaded: "+error.message;Plotly.react("size-slope-plot",[],{...base,title:{text:"Exact-fit diagnostics unavailable",x:0,xanchor:"left"}});}});
  }else runWorker();
  function runWorker(){summary.textContent="Running exact all-cutoff fits and "+1000+" full-sample bootstrap replicates in a Web Worker; this can take some time…";sizeWorker=new Worker("size-fit-worker.js");sizeWorker.onmessage=e=>{if(run===sizeWorkerRun)render(e.data);};sizeWorker.onerror=e=>{if(run===sizeWorkerRun)summary.textContent="Fit worker error: "+e.message;};sizeWorker.postMessage({measured,hValues,replicates:1000,noiseReplicates:100,seed:842731});}
 }

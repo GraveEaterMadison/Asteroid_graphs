@@ -59,6 +59,13 @@ async function main() {
         });
         const pageErrors = [];
         page.on("pageerror", error => pageErrors.push("pageerror: " + (error.stack || error.message)));
+        page.on("requestfailed", request => {
+          const failure = request.failure();
+          pageErrors.push("requestfailed: " + request.url() + (failure?.errorText ? " (" + failure.errorText + ")" : ""));
+        });
+        page.on("response", response => {
+          if (response.status() >= 400) pageErrors.push("HTTP " + response.status() + ": " + response.url());
+        });
         page.on("console", message => {
           if (message.type() === "error") pageErrors.push("console: " + message.text());
         });
@@ -100,7 +107,8 @@ async function main() {
         await page.close();
       }
     }
-    assert.deepEqual(errors, [], "browser console/page errors are not allowed:\n" + errors.join("\n"));
+    if (errors.length) console.error("Page proof failures (including failed request URLs):\n" + errors.join("\n"));
+    assert.deepEqual(errors, [], "browser console/page/request errors are not allowed:\n" + errors.join("\n"));
     console.log("Page proof passed: Apophis, selected-asteroid Explorer and loaded Graphs at 390px and 1280px; no browser console or page errors.");
   } finally {
     await browser.close();

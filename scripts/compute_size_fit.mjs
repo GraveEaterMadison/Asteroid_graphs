@@ -8,6 +8,7 @@ const hValues=objects.map(o=>o.H).filter(v=>typeof v==="number"&&Number.isFinite
 console.log("Exact size fit inputs:",JSON.stringify({catalogue:objects.length,measured:measured.length,H:hValues.length,measuredUnique:new Set(measured).size,HUnique:new Set(hValues).size}));
 const result=globalThis.PowerLawFit.runDiagnostics({measured,hValues,replicates:1000,noiseReplicates:100,seed:842731});
 result.inputHash=sizeFitInputHash(objects);
+result.status="completed";
 result.generatedAt=new Date().toISOString();
 fs.writeFileSync("web/size-fit-diagnostics.json",JSON.stringify(result)+"\n");
 console.log("Exact size fit input hash:",result.inputHash);

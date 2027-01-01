@@ -37,3 +37,11 @@
 ### Stage 2 onward
 
 Do not begin a later stage until the preceding stage is complete and its status is updated here.
+
+### Stage 1 follow-up — diagnostics and proof reliability
+
+- The failed Pages run at `e647a4f` failed in `Deploy to GitHub Pages` with the exact log message `Deployment failed, try again later.`; proof capture and upload had passed in that run.
+- Always publish `size-fit-diagnostics.json`: completed, hash-matched diagnostics or the explicit `{"status":"pending"}` state. Never retain a nonmatching previous fit.
+- The Analysis page displays an explicit pending state and does not draw fit lines unless diagnostics say `status: "completed"`.
+- Proof captures failed-request URLs and uploads whatever screenshots exist even if the proof step fails.
+- Browser tests cover both pending and completed diagnostic states. Stage 1 remains in progress until Tests and Pages both pass and Pages is deployed.

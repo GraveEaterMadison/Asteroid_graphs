@@ -149,6 +149,8 @@ jobs:
         run: node tests/explorer_screenshots.mjs
       - name: Test and capture Analysis workbench
         run: node tests/analysis_workbench.mjs
+      - name: Test pending and completed size-fit diagnostics
+        run: node tests/size_fit_status.mjs
       - name: Upload Analysis screenshots
         uses: actions/upload-artifact@v4
         with:
