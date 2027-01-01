@@ -70,7 +70,7 @@ async function main() {
             return countdown && !countdown.includes("Calculating") &&
               document.querySelectorAll("#approach-rows tr").length > 0;
           }, { timeout: 30000 });
-          assert.match(await page.locator("#data-updated").textContent(), /Updated|update/i, "Apophis source update metadata must render");
+          assert.match(await page.locator("#data-updated").textContent(), /Data fetched:/i, "Apophis source update metadata must render");
         } else if (route.name === "explorer") {
           await page.waitForFunction(() => document.querySelector("#orbit-view canvas"), { timeout: 30000 });
           await page.locator("#object-search").fill(asteroidName);
