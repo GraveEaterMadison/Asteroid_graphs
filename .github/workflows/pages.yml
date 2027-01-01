@@ -161,6 +161,14 @@ jobs:
           name: explorer-screenshots
           path: artifacts/explorer/*.png
           if-no-files-found: error
+      - name: Capture complete page proof at phone and desktop sizes
+        run: node tests/proof_screenshots.mjs
+      - name: Upload complete page proof screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: page-proof-screenshots
+          path: artifacts/proof/*.png
+          if-no-files-found: error
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:

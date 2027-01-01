@@ -11,4 +11,4 @@
 
 .explorer-page .site-nav{--nav-ink:#e6edf7;background:#0b1220;color:#e6edf7;border-color:#263043}
 .explorer-page .site-mark,.explorer-page .site-mark:visited,.explorer-page .nav-tab,.explorer-page .nav-tab:visited{color:#e6edf7}
-.explorer-page .nav-tab.active{color:#fff}
+.explorer-page .nav-tab.active{color:#fff;background:#26364d;border:1px solid #526780;border-bottom:3px solid #f0ad78;border-radius:8px 8px 0 0;padding-left:12px;padding-right:12px;box-shadow:0 4px 16px #0003}
