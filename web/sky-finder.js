@@ -69,7 +69,7 @@
       const path=points.map((p,i)=>{const wrapped=i>0&&Math.abs(p.azimuth_deg-points[i-1].azimuth_deg)>180;return (i===0||wrapped?"M":"L")+x(p.azimuth_deg).toFixed(1)+" "+y(p.altitude_deg).toFixed(1);}).join(" ");
       $("sky-path-line").setAttribute("d",path);
       $("sky-path-point").setAttribute("cx",x(target.azimuth_deg));$("sky-path-point").setAttribute("cy",y(target.altitude_deg));
-      $("sky-path-caption").textContent="Sky track in azimuth and altitude · 30-minute JPL Horizons samples · times shown in "+city.timezone+". The dashed line is the horizon.";
+      $("sky-path-caption").textContent="Sky track in azimuth and altitude · 30-minute JPL Horizons samples · times shown in "+city.timezone+". Retrieved "+new Date(city.sky_path.fetched_at).toLocaleString()+". The dashed line is the horizon.";
     }else{
       slider.disabled=true;$("sky-time-label").textContent="Only the closest-approach snapshot is available for this city.";
       const target=city.apophis,mag=target.apparent_magnitude;
