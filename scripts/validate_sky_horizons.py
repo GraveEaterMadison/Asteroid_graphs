@@ -1,5 +1,5 @@
 """Compare the Sky Finder's cached topocentric snapshots with the site Horizons data."""
-import json,math,sys
+import json
 from datetime import datetime,timezone
 from pathlib import Path
 
@@ -21,8 +21,8 @@ def main():
  sky=json.loads((root/"sky-data.json").read_text())
  base={c["id"]:c for c in site["apophis"]["city_views"]}
  finder={c["id"]:c for c in sky["cities"]}
- print("| City | Δ time | Δ azimuth | Δ altitude | Δ V mag | Sky Finder altitude | V mag |")
- print("|---|---:|---:|---:|---:|---:|---:|")
+ print("| City | Δ time | Δ azimuth | Δ altitude | Δ V mag | Altitude | V mag | Visibility at closest approach |")
+ print("|---|---:|---:|---:|---:|---:|---:|---|")
  for name in CITIES:
   a=base[name];b=finder[name]["apophis"]
   dt=abs((parse_time(a["date_utc"])-parse_time(b["date_utc"])).total_seconds())
@@ -30,7 +30,14 @@ def main():
   dh=abs(float(a["altitude_deg"])-float(b["altitude_deg"]))
   ma=a.get("apparent_magnitude");mb=b.get("apparent_magnitude")
   dm=abs(float(ma)-float(mb)) if ma is not None and mb is not None else None
-  print(f"| {finder[name]['name']} | {dt:.3f} s | {da:.4f}° | {dh:.4f}° | {'not available' if dm is None else f'{dm:.3f} mag'} | {float(b['altitude_deg']):.2f}° | {'not reported' if mb is None else f'{float(mb):.2f}'} |")
+  altitude=float(b["altitude_deg"])
+  if altitude<0: visibility="below horizon — not visible"
+  elif mb is None: visibility="brightness unavailable"
+  elif float(mb)>6: visibility="above horizon, not naked-eye visible"
+  else: visibility="above horizon, potentially naked-eye visible in dark skies"
+  mag="not reported" if mb is None else f"{float(mb):.2f}"
+  delta_mag="not available" if dm is None else f"{dm:.3f} mag"
+  print(f"| {finder[name]['name']} | {dt:.3f} s | {da:.4f}° | {dh:.4f}° | {delta_mag} | {altitude:.2f}° | {mag} | {visibility} |")
   if dt>1 or da>0.05 or dh>0.05 or (dm is not None and dm>0.05):
    raise SystemExit(f"Horizons validation tolerance exceeded for {name}")
   if len(finder[name].get("sky_path",{}).get("points",[]))<40:
