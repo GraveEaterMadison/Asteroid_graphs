@@ -58,7 +58,9 @@ jobs:
         run: python scripts/build_neo_catalogue.py --output-dir web --cache-dir .cache/neo
       - name: Build static Sky Finder ephemerides from JPL Horizons
         run: python scripts/build_sky_data.py --output web/sky-data.json --cache-dir .cache/jpl
-      - name: Validate four Sky Finder cities against Horizons\n        run: python scripts/validate_sky_horizons.py\n      - name: Save JPL response cache before later steps
+      - name: Validate four Sky Finder cities against Horizons
+        run: python scripts/validate_sky_horizons.py
+      - name: Save JPL response cache before later steps
         if: always() && steps.jpl-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
