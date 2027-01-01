@@ -145,9 +145,9 @@
   $("sky-time-slider").addEventListener("input",event=>{pathPointIndex=Number(event.target.value);render();});
   $("sky-add-calendar").addEventListener("click",()=>{
     if(!city?.sky_path?.points?.length){$("sky-share-status").textContent="A full Horizons path is not available for this city.";return;}
-    const pts=city.sky_path.points,stamp=p=>new Date(p.date_utc+" UTC").toISOString().replace(/[-:]/g,"").replace(/\\.\\d{3}Z$/,"Z");
+    const pts=city.sky_path.points,stamp=p=>new Date(p.date_utc+" UTC").toISOString().replace(/[-:]/g,"").replace(/\.\d{3}Z$/,"Z");
     const best=pts.reduce((a,b)=>b.altitude_deg>a.altitude_deg?b:a,pts[0]);
-    const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//The Orbital Almanac//Apophis Sky Finder//EN","BEGIN:VEVENT","UID:apophis-2029-"+city.id+"@orbital-almanac","DTSTAMP:"+stamp(pts[0]),"DTSTART:"+stamp(pts[0]),"DTEND:"+stamp(pts[pts.length-1]),"SUMMARY:Apophis observing window — "+city.name,"DESCRIPTION:Best sampled altitude "+best.altitude_deg.toFixed(1)+" degrees; apparent V magnitude "+(best.apparent_magnitude==null?"not reported":best.apparent_magnitude.toFixed(1))+". JPL Horizons topocentric ephemeris.","END:VEVENT","END:VCALENDAR"].join("\\r\\n");
+    const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//The Orbital Almanac//Apophis Sky Finder//EN","BEGIN:VEVENT","UID:apophis-2029-"+city.id+"@orbital-almanac","DTSTAMP:"+stamp(pts[0]),"DTSTART:"+stamp(pts[0]),"DTEND:"+stamp(pts[pts.length-1]),"SUMMARY:Apophis observing window — "+city.name,"DESCRIPTION:Best sampled altitude "+best.altitude_deg.toFixed(1)+" degrees; apparent V magnitude "+(best.apparent_magnitude==null?"not reported":best.apparent_magnitude.toFixed(1))+". JPL Horizons topocentric ephemeris.","END:VEVENT","END:VCALENDAR"].join("\r\n");
     const url=URL.createObjectURL(new Blob([ics],{type:"text/calendar;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="apophis-2029-"+city.id+".ics";a.click();URL.revokeObjectURL(url);
     $("sky-share-status").textContent="Calendar file prepared for "+city.name+".";
   });
@@ -163,8 +163,8 @@
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
     if(blob&&navigator.share&&navigator.canShare?.({files:[new File([blob],"apophis-sky-"+city.id+".png",{type:"image/png"})]})){
       await navigator.share({title:"Apophis sky view · "+city.name,files:[new File([blob],"apophis-sky-"+city.id+".png",{type:"image/png"})]});
-    }else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText("Apophis from "+city.name+": azimuth "+target.azimuth_deg.toFixed(1)+"°, altitude "+target.altitude_deg.toFixed(1)+"°, V "+(target.apparent_magnitude??"not reported")+". JPL Horizons.");}
-    $("sky-share-status").textContent="Sky view shared or details copied.";
+    }else{const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="apophis-sky-"+city.id+".png";a.click();URL.revokeObjectURL(url);$("sky-share-status").textContent="Sky image downloaded.";return;}
+    $("sky-share-status").textContent="Sky view shared.";
   });
   $("sky-time-slider").addEventListener("input",event=>{pathPointIndex=Number(event.target.value);render();});
   $("sky-manual-heading").addEventListener("input",event=>{
