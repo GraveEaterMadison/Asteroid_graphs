@@ -72,7 +72,7 @@
           <option value="kolkata">Kolkata</option><option value="delhi">Delhi</option>
           <option value="mumbai">Mumbai</option><option value="london">London</option>
           <option value="new-york">New York</option><option value="tokyo">Tokyo</option>
-          <option value="sydney">Sydney</option>
+          <option value="sydney">Sydney</option><option value="cape-town">Cape Town</option>
         </select>
       </div>
       <div class="city-readout">
@@ -96,6 +96,26 @@
           <svg viewBox="0 0 200 200" aria-hidden="true"><line x1="100" y1="100" x2="100" y2="29" class="sky-bearing-line"/><path d="M100 17 L91 37 L109 37 Z" class="sky-bearing-head"/><circle cx="100" cy="100" r="4" class="sky-bearing-centre"/></svg>
         </div>
         <div class="sky-compass-readout"><strong id="sky-bearing">Waiting for Horizons data</strong><span id="sky-altitude">Altitude unavailable</span></div>
+      </div>
+      <div class="sky-time-control">
+        <label for="sky-time-slider">Observing time · 12 hours before to 12 hours after closest approach</label>
+        <input id="sky-time-slider" type="range" min="0" max="48" step="1" value="24">
+        <p><strong id="sky-time-label">Loading Horizons sky path</strong></p>
+        <p id="sky-brightness" role="status">Apparent brightness unavailable</p>
+        <p id="sky-visibility" role="status">Visibility unavailable</p>
+      </div>
+      <div class="sky-path" aria-label="Apophis altitude through the observing window">
+        <svg id="sky-path-chart" viewBox="0 0 600 150" role="img" aria-label="Apophis altitude above or below the horizon over time">
+          <line x1="20" y1="75" x2="580" y2="75" class="sky-path-horizon"/>
+          <path id="sky-path-line" d="" class="sky-path-curve"/>
+          <circle id="sky-path-point" cx="300" cy="75" r="5" class="sky-path-current"/>
+        </svg>
+        <p id="sky-path-caption" class="method-note">The curve uses 30-minute JPL Horizons samples. Above zero is above the horizon.</p>
+      </div>
+      <div class="sky-actions">
+        <button id="sky-add-calendar" class="plain-button" type="button">Add observing window to calendar</button>
+        <button id="sky-share-card" class="plain-button" type="button">Share sky view</button>
+        <span id="sky-share-status" class="status-text" role="status" aria-live="polite"></span>
       </div>
       <div class="sky-manual">
         <label for="sky-manual-heading">Manual compass · set the direction your phone faces</label>
