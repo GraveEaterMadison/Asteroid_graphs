@@ -89,6 +89,19 @@ function renderApproaches(rows) {
   });
 }
 
+function countdownDisplay(targetTime, now = Date.now()) {
+  const target = new Date(targetTime).getTime();
+  if (!Number.isFinite(target)) {
+    return { value: "Calculating", caption: "time until closest approach" };
+  }
+  const remaining = target - now;
+  if (remaining <= 0) return { value: "Passed", caption: "closest approach has passed" };
+  if (remaining < 86400000) return { value: "Less than a day", caption: "until closest approach" };
+  const days = Math.ceil(remaining / 86400000);
+  return { value: formatNumber(days), caption: days === 1
+    ? "day until closest approach" : "days until closest approach" };
+}
+
 function renderApophis(approach) {
   if (!approach) throw new Error("Apophis approach data is missing");
   if (approach.distance_km === null || approach.distance_km === undefined) {
@@ -117,10 +130,9 @@ function renderApophis(approach) {
 
   const target = new Date(approach.date_utc);
   if (!Number.isFinite(target.getTime())) throw new Error("Apophis UTC approach time is unavailable");
-  const days = Math.ceil((target.getTime() - Date.now()) / 86400000);
-  document.getElementById("countdown").textContent =
-    days > 1 ? formatNumber(days) + " days" : days === 1 ? "Less than a day" :
-      days === 0 ? "Less than a day" : "Passed";
+  const countdown = countdownDisplay(target, Date.now());
+  document.getElementById("countdown").textContent = countdown.value;
+  document.getElementById("countdown-caption").textContent = countdown.caption;
   document.getElementById("approach-date").textContent =
     localDateTime(approach.date_utc) + " · your device's local time";
 }
