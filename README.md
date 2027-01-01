@@ -1,62 +1,87 @@
-# Asteroid Close Watch
+# The Orbital Almanac
 
-**Apophis 2029 and asteroids near you, in plain language.**
+Apophis 2029 and near-Earth asteroids, built on NASA/JPL data.
 
-A free, mobile-first public information site built from NASA/JPL Solar System Dynamics data.
+**Website:** https://graveeatermadison.github.io/Asteroid_graphs/
 
-## Website
+On 13 April 2029, asteroid Apophis will pass Earth closer than geostationary satellites. This site explains that encounter and lets you explore the wider near-Earth asteroid catalogue.
 
-https://graveeatermadison.github.io/Asteroid_graphs/
+## What is on the site
 
-The GitHub Pages workflow builds static data files and deploys them as a Pages artifact. Generated catalogue files are used by the Explorer and Analysis pages; visitors' browsers do not call JPL APIs. Generated API data is not committed to Git, and visitors' browsers do not call JPL APIs.
+**Apophis**
+- Countdown, closest-approach time in your local time zone, and distance
+- Sky position for Kolkata, Delhi, Mumbai, London, New York, Tokyo and Sydney
+- A phone-based sky finder
+- Upcoming Earth close approaches and unconfirmed objects from JPL Scout
 
-## Features
+**3D Explorer**
+- Orbits of near-Earth asteroids, coloured by orbit class
+- Search, time control and a data panel for each object
 
-- Apophis countdown and closest-approach distance.\n- Interactive Analysis page with Plotly.js plots of orbital shape, MOID and inclination distributions.
-- JPL TDB event time converted to UTC and displayed in the visitor's local time zone.
-- City selector with topocentric azimuth, elevation and apparent magnitude from JPL Horizons for Kolkata, Delhi, Mumbai, London, New York, Tokyo and Sydney.
-- Birthday-week asteroid lookup against the next five years of preloaded JPL CAD records. Only the calendar month/day is used; the entered date stays in the browser. The feed is limited to the first 1,000 records.
-- Measured diameters where available; otherwise an explicitly labelled estimate from absolute magnitude H, using geometric albedo 0.05–0.25.
-- Apophis size comparison and plain-language Sentry status.
-- Shareable Apophis image card, generated in the browser.
-- Next ten Earth close approaches with local dates, distance and measured/estimated size.
+**Graphs**
+- Orbit shape, MOID, inclination, diameter and discovery plots with shared filters
+- Cumulative size distribution with power-law fits and goodness-of-fit tests
+- CSV and PNG export
 
-## Data sources and method
+## Data
 
-- [JPL Close-Approach Data (CAD)](https://ssd-api.jpl.nasa.gov/doc/cad.html) — Earth close approaches, Apophis's 2029 distance, absolute magnitude and diameters.
-- [JPL Sentry](https://ssd-api.jpl.nasa.gov/doc/sentry.html) — impact-monitoring status.
-- [JPL Small-Body Database (SBDB)](https://ssd-api.jpl.nasa.gov/doc/sbdb.html) — object and physical-parameter information.
-- [JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) — geocentric state vectors and city-specific topocentric sky positions.
+| Source | Used for |
+|---|---|
+| [Close-Approach Data](https://ssd-api.jpl.nasa.gov/doc/cad.html) | Encounter times, distances and sizes |
+| [Small-Body Database](https://ssd-api.jpl.nasa.gov/doc/sbdb.html) | Orbits and physical properties |
+| [Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) | State vectors and sky positions |
+| [Sentry](https://ssd-api.jpl.nasa.gov/doc/sentry.html) | Impact-monitoring status |
+| [Scout](https://ssd-api.jpl.nasa.gov/doc/scout.html) | Newly reported, unconfirmed objects |
 
-CAD close-approach times are TDB. The builder converts them to UTC using the standard TDB–TT periodic correction and the latest known TAI–UTC offset. Future leap seconds cannot be known in advance; JPL also uses the latest known leap-second correction for future dates. The browser then formats the UTC instant in the visitor's local time zone, so an event on 13 April in UTC can correctly appear on 14 April in India.
+Data is collected when the site is built, not by your browser. The build runs on every push to `main` and once an hour. The full asteroid catalogue is refreshed weekly, and detailed records are added in small batches, so some objects do not have them yet.
 
-When CAD does not report a diameter but does report absolute magnitude H, the site estimates diameter using:
+## Method notes
 
-\`D (km) = 1329 / sqrt(p) × 10^(-H/5)\`
+- **Time:** JPL close-approach times are in TDB. They are converted to UTC and then shown in your local time zone. Future leap seconds cannot be predicted.
+- **Size:** A measured diameter is used when one exists. Otherwise it is estimated from absolute magnitude *H* and geometric albedo *p*:
 
-The displayed range uses albedo \`p = 0.05\` to \`0.25\`. It is an estimate, not a measured physical size. Measured CAD diameters take precedence.
+  `D (km) = 1329 / √p × 10^(−H/5)`
 
-Sentry wording reflects the API response. Apophis was removed from the Sentry impact-risk table on 2021-02-21; the site describes that as a removed entry, not as a universal guarantee about asteroid risk.
+  The Apophis page shows a range for *p* = 0.05 to 0.25. The Explorer and the size-distribution analysis use single reference values, stated where they appear. Estimates are labelled and are not measurements.
+- **Sample bias:** The catalogue contains discovered objects only. Smaller and darker asteroids are under-represented, so distributions do not describe the true population.
 
-## Updates and privacy
+## Privacy
 
-GitHub Actions refreshes the site daily at 06:17 UTC and on pushes to main or manual dispatch. Requests are synchronous, cached on disk between workflow runs, and sent with a User-Agent identifying this repository. The builder does not issue concurrent JPL requests. A failed source request fails the build rather than publishing invented data.
-
-The site has no analytics, advertising, cookies or third-party frontend scripts. Birthday input is processed only in the visitor's browser and is never transmitted.
+No analytics, advertising or cookies. Dates and location used by the page stay in your browser.
 
 ## Run locally
 
-Python 3.12 or newer is recommended.
+Requires Python 3.12 or newer and Node.js 22. The data steps contact JPL and can take a while on the first run.
 
-\`\`\`bash
+```bash
 python -m pip install -r requirements.txt
-python -m pytest -q
 python scripts/build_site_data.py --output-dir web --cache-dir .cache/jpl
+python scripts/build_neo_catalogue.py --output-dir web --cache-dir .cache/neo
+python scripts/build_sky_data.py --output web/sky-data.json --cache-dir .cache/jpl
+
+npm install --no-save esbuild astronomy-engine@2.1.19 geomagnetism@0.2.0 three@0.170.0 plotly.js-dist-min
+npx esbuild web/sky-libraries-entry.js --bundle --format=iife --target=es2020 --outfile=web/sky-libraries.js
+npx esbuild web/explorer-libraries-entry.js --bundle --format=iife --target=es2020 --outfile=web/explorer-libraries.js
+cp node_modules/plotly.js-dist-min/plotly.min.js web/plotly.min.js
+
 python -m http.server 8000 --directory web
-\`\`\`
+```
 
-Open http://localhost:8000/. Generated \`web/data.json\` and \`.cache\` files are ignored by Git.
+Then open http://localhost:8000/. Run the Python tests with `python -m pytest -q`.
 
-## Explorer detail coverage\n\nSBDB detail records are published as 100-object JSON chunks. The Explorer downloads no detail chunk at startup: it requests the relevant chunk only when a visitor selects an asteroid, then reuses that chunk for other selections in the same catalogue range. Cached detail records are split into chunks before any new SBDB requests are made.\n\nEach hourly site build fetches at most 120 individual SBDB records, serially, with at least one second between request starts. HTTP 429 and 503 responses stop the batch and trigger a six-hour global backoff. Successful responses are cached individually in GitHub Actions cache. Objects whose detailed record has not yet been fetched are labelled “not loaded”; absent source measurements are labelled separately.\n\n## Existing analysis tools
+## Repository layout
 
-The repository retains the original asteroid/exoplanet analysis scripts and leakage-safe regression example. Plot labels prioritize the ten smallest lunar-distance approaches, and model pipelines are written only when \`--save\` is passed.
+| Folder | Contents |
+|---|---|
+| `web/` | Site pages, styles and scripts |
+| `scripts/` | Data builders and analysis scripts |
+| `tests/` | Python and browser tests |
+| `docs/` | [Roadmap](docs/ROADMAP.md) |
+
+## Disclaimer
+
+This is an independent project and is not affiliated with or endorsed by NASA or JPL. For authoritative impact-risk information, use [JPL CNEOS](https://cneos.jpl.nasa.gov/).
+
+## License
+
+[MIT](LICENSE)
