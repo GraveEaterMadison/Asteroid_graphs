@@ -29,6 +29,7 @@ const navigation = fs.readFileSync("web/navigation.css", "utf8");
 assert.match(navigation, /\.site-mark,\.site-mark:visited\{color:/);
 assert.match(navigation, /\.nav-tab,\.nav-tab:visited\{color:/);
 assert.match(navigation, /\.nav-tab\.active\{background:#171717;color:#fff\}/);
+assert.match(navigation, /\.explorer-page \.nav-tab\.active\{color:#fff\}/);
 assert.match(navigation, /\.explorer-page \.site-nav\{[^}]*background:#0b1220/);
 assert.match(navigation, /\.explorer-page \.site-mark,\.explorer-page \.site-mark:visited,\.explorer-page \.nav-tab,\.explorer-page \.nav-tab:visited\{color:#e6edf7\}/);
 
