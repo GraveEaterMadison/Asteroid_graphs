@@ -25,7 +25,7 @@ def _observer_params(target,city):
  return {"format":"json","COMMAND":f"'{target}'","OBJ_DATA":"NO","MAKE_EPHEM":"YES",
   "EPHEM_TYPE":"OBSERVER","CENTER":"coord","COORD_TYPE":"GEODETIC",
   "SITE_COORD":f'"{city["longitude"]},{city["latitude"]},{city["altitude_m"]/1000}"',
-  "TIME_TYPE":"UT","QUANTITIES":"'4,20,23'","ANG_FORMAT":"DEG","CSV_FORMAT":"YES",
+  "TIME_TYPE":"UT","QUANTITIES":"'4,9'","ANG_FORMAT":"DEG","CSV_FORMAT":"YES",
   "TIME_DIGITS":"SECONDS"}
 
 def _parse_rows(result,city):
