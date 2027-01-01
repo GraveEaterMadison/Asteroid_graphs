@@ -72,11 +72,19 @@ def build(cache_dir,*,now=None):
   entry={**city,"apophis":apophis}
   if city["id"] in PATH_CITY_IDS: entry["sky_path"]=horizons_path(city,cache_dir,now=now)
   cities.append(entry)
+ moon_epoch=now.replace(minute=0,second=0,microsecond=0)
+ moon_epoch_text=moon_epoch.strftime("%Y-%m-%d %H:%M:%S")
+ moon_validation=[]
+ for city in CITIES:
+  if city["id"] in MOON_CITY_IDS:
+   moon=horizons_observer("301",city,moon_epoch_text,cache_dir,now=now)
+   moon_validation.append({"id":city["id"],"name":city["name"],"latitude":city["latitude"],
+    "longitude":city["longitude"],"altitude_m":city["altitude_m"],"moon":moon})
  return {"generated_at":now.isoformat(),"epoch_utc":TIME_UTC+"Z",
   "source":"JPL Horizons topocentric observer ephemeris","cities":cities,
+  "moon_validation":{"epoch_utc":moon_epoch.isoformat(),"cities":moon_validation},
   "path_method":"30-minute Horizons observer samples from 12 hours before to 12 hours after closest approach; UTC",
   "brightness_method":"Horizons apparent V magnitude (APmag); naked-eye visibility is only a dark-sky guide, not a guarantee."}
-
 def main():
  parser=argparse.ArgumentParser()
  parser.add_argument("--output",type=Path,default=Path("web/sky-data.json"))
