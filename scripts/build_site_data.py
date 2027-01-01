@@ -195,7 +195,9 @@ CITY_SITES = [
     {"id": "tokyo", "name": "Tokyo", "latitude": 35.6762, "longitude": 139.6503,
      "timezone": "Asia/Tokyo", "altitude_m": 40},
     {"id": "sydney", "name": "Sydney", "latitude": -33.8688, "longitude": 151.2093,
-     "timezone": "Australia/Sydney", "altitude_m": 58},\n    {"id": "cape-town", "name": "Cape Town", "latitude": -33.9249, "longitude": 18.4241,\n     "timezone": "Africa/Johannesburg", "altitude_m": 25},
+     "timezone": "Australia/Sydney", "altitude_m": 58},
+    {"id": "cape-town", "name": "Cape Town", "latitude": -33.9249, "longitude": 18.4241,
+     "timezone": "Africa/Johannesburg", "altitude_m": 25},
 ]
 
 
