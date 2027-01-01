@@ -1,4 +1,4 @@
-"""Train and evaluate a leakage-safe regression pipeline."""
+"""Train and evaluate a regression model."""
 from __future__ import annotations
 
 import argparse

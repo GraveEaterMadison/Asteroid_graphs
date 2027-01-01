@@ -76,7 +76,6 @@ Then open http://localhost:8000/. Run the Python tests with `python -m pytest -q
 | `web/` | Site pages, styles and scripts |
 | `scripts/` | Data builders and analysis scripts |
 | `tests/` | Python and browser tests |
-| `docs/` | [Roadmap](docs/ROADMAP.md) |
 
 ## Disclaimer
 
