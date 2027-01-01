@@ -61,10 +61,14 @@ async function main() {
         page.on("pageerror", error => pageErrors.push("pageerror: " + (error.stack || error.message)));
         page.on("requestfailed", request => {
           const failure = request.failure();
+          console.error("FAILED REQUEST: " + request.url() + (failure?.errorText ? " (" + failure.errorText + ")" : ""));
           pageErrors.push("requestfailed: " + request.url() + (failure?.errorText ? " (" + failure.errorText + ")" : ""));
         });
         page.on("response", response => {
-          if (response.status() >= 400) pageErrors.push("HTTP " + response.status() + ": " + response.url());
+          if (response.status() >= 400) {
+            console.error("FAILED HTTP " + response.status() + ": " + response.url());
+            pageErrors.push("HTTP " + response.status() + ": " + response.url());
+          }
         });
         page.on("console", message => {
           if (message.type() === "error") pageErrors.push("console: " + message.text());

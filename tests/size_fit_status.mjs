@@ -61,6 +61,10 @@ async function main() {
     await page.goto(base + "/analysis.html", { waitUntil: "networkidle" });
     await page.waitForFunction(() => /Exact size-fit diagnostics are pending/.test(document.querySelector("#size-fit-summary")?.textContent || ""));
     assert.match(await page.locator("#size-fit-summary").textContent(), /No previous fit is being shown/);
+    await page.waitForFunction(() => {
+      const plot = document.querySelector("#size-slope-plot");
+      return plot && Array.isArray(plot.data) && plot.data.length === 0;
+    });
     assert.equal(await page.evaluate(() => document.querySelector("#size-slope-plot").data.length), 0,
       "pending diagnostics must not display a slope fit");
 
