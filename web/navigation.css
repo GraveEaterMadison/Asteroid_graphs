@@ -11,3 +11,4 @@
 
 .explorer-page .site-nav{--nav-ink:#e6edf7;background:#0b1220;color:#e6edf7;border-color:#263043}
 .explorer-page .site-mark,.explorer-page .site-mark:visited,.explorer-page .nav-tab,.explorer-page .nav-tab:visited{color:#e6edf7}
+.explorer-page .nav-tab.active{color:#fff}
