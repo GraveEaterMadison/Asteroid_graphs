@@ -142,6 +142,7 @@ async function main() {
       page.on("pageerror", error => console.error("Analysis page error:", error.stack || error.message));
       page.on("console", message => { if (message.type() === "error") console.error("Analysis console:", message.text()); });
       page.on("requestfailed", request => console.error("Analysis request failed:", request.url(), request.failure()?.errorText));
+      page.on("response", response => { if (response.status() >= 400) console.error("Analysis HTTP " + response.status() + ":", response.url()); });
       await page.goto("http://127.0.0.1:" + address.port + "/analysis.html", { waitUntil: "networkidle" });
       await page.waitForTimeout(1500);
       const graphReady = await page.locator("#workbench-plot.js-plotly-plot").count();

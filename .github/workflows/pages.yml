@@ -92,7 +92,7 @@ jobs:
             cp .cache/latest-size-fit/size-fit-diagnostics.json web/size-fit-diagnostics.json
             echo "needs_fit=false" >> "$GITHUB_OUTPUT"
           else
-            rm -f web/size-fit-diagnostics.json
+            printf '{"status":"pending"}\n' > web/size-fit-diagnostics.json
             existing_names="$(gh run list --workflow size-fit.yml --limit 100 --json displayTitle --jq '.[].displayTitle')"
             if printf '%s' "$existing_names" | grep -Fq "$current_hash"; then
               echo "needs_fit=false" >> "$GITHUB_OUTPUT"
