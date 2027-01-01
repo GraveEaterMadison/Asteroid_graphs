@@ -92,7 +92,8 @@
   function updateArrow() {
     if(!city||!isCovered(locationDistanceKm))return;
     const heading=sensorActive&&sensorHeading!==null?sensorHeading:manualHeading;
-    const target=currentTarget()||city.apophis;\n    const delta=signedDelta(target.azimuth_deg,heading);
+    const target=currentTarget()||city.apophis;
+    const delta=signedDelta(target.azimuth_deg,heading);
     document.querySelector(".sky-compass-ring svg").style.transform="rotate("+delta+"deg)";
     document.querySelector(".sky-compass-rose").style.transform="rotate("+roseRotation(heading)+"deg)";
     const bearingText=sensorActive&&sensorHeading!==null?turnInstruction(target.azimuth_deg,heading):"Target bearing "+target.azimuth_deg.toFixed(1)+"° true";
