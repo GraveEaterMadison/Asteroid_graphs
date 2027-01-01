@@ -96,6 +96,14 @@ async function main() {
       await page.waitForFunction(()=>document.querySelector("#sky-time-label").textContent.includes("Cape Town"));
       assert.ok(await page.locator("#sky-add-calendar").isVisible());
       assert.ok(await page.locator("#sky-share-card").isVisible());
+      const calendarDownloadPromise = page.waitForEvent("download");
+      await page.locator("#sky-add-calendar").click();
+      const calendarDownload = await calendarDownloadPromise;
+      assert.match(calendarDownload.suggestedFilename(), /\\.ics$/,"calendar action must export an ICS file");
+      const imageDownloadPromise = page.waitForEvent("download");
+      await page.locator("#sky-share-card").click();
+      const imageDownload = await imageDownloadPromise;
+      assert.match(imageDownload.suggestedFilename(), /\\.png$/,"share action must export a PNG sky card when Web Share is unavailable");
       assert.ok(await page.locator("#sky-finder-title").count(), "Sky Finder should render");
       assert.ok(result.scoutRows >= 0, "Scout board must render candidates or an empty state");
       await page.evaluate(() => renderScout({available:true,count:0,candidates:[]}));
