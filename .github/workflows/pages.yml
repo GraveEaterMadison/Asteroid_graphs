@@ -14,7 +14,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: pages-exact-fit
+  group: pages-stage2-sky-finder
   cancel-in-progress: true
 
 jobs:
