@@ -64,9 +64,9 @@ def test_horizons_observer_csv_parser():
 def test_horizons_observer_parser_uses_named_columns_when_csv_is_short():
     text = (
         "Date__(UT), dummy, Azi_(a-app), Elev_(a-app), APmag\n"
-        "$SOE\n"
+        "\x24\x24SOE\n"
         "2029-Apr-13 21:45:03.528, 1, 245.6, -4.5, 5.7\n"
-        "$EOE"
+        "\x24\x24EOE"
     )
     parsed = site_data.parse_horizons_observer(text)
     assert parsed["available"] is True
