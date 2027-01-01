@@ -11,10 +11,13 @@
  .hud-time{display:grid!important;z-index:8}
 }
 
-.orbit-legend{pointer-events:none;position:absolute;z-index:6;top:92px;left:20px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 13px;max-width:min(820px,calc(100% - 40px));padding:10px 13px;border:1px solid #344b65;border-radius:10px;background:#0b1422ee;color:#e8f0fa;font-size:14px;box-shadow:0 8px 28px #0005}
+.orbit-legend{pointer-events:none;position:absolute;z-index:6;top:120px;left:20px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 13px;max-width:min(820px,calc(100% - 40px));padding:10px 13px;border:1px solid #344b65;border-radius:10px;background:#0b1422ee;color:#e8f0fa;font-size:14px;box-shadow:0 8px 28px #0005}
 .orbit-legend>strong{font-size:14px}.orbit-legend label{pointer-events:auto;display:inline-flex;align-items:center;gap:5px;font-size:14px}.orbit-legend input{accent-color:#fff;width:16px;height:16px}.legend-dot{width:11px;height:11px;border-radius:50%;display:inline-block}.legend-dot.atira{background:#0072B2}.legend-dot.aten{background:#E69F00}.legend-dot.apollo{background:#009E73}.legend-dot.amor{background:#CC79A7}.orbit-legend .hazard-toggle{border-left:1px solid #526780;padding-left:12px}.orbit-legend p{flex-basis:100%;margin:0;color:#b9c8da;font-size:13px;line-height:1.35}
 .size-comparison{margin-top:12px;padding:10px;border:1px solid #2a3a50;background:#101c2d}.comparison-row{display:grid;grid-template-columns:112px 1fr;align-items:center;gap:8px;margin:7px 0}.comparison-row>span{font-size:13px;color:#c2d0df}.comparison-track{height:10px;background:#26374b;border-radius:99px;overflow:hidden}.comparison-track i{display:block;height:100%;width:0;border-radius:99px}.comparison-row:first-child i{background:#56B4E9}.comparison-row:nth-child(2) i{background:#E69F00}#size-comparison-text{font-size:13px!important;line-height:1.45;margin:9px 0 0;color:#c3d2e3!important}
-@media(max-width:650px){.orbit-legend{top:112px;left:10px;right:10px;max-width:none;gap:5px 9px;padding:8px 10px}.orbit-legend>strong{flex-basis:100%}.orbit-legend label{font-size:12px}.orbit-legend .hazard-toggle{border-left:0;padding-left:0;flex-basis:100%}.orbit-legend p{font-size:12px}.size-comparison{padding:8px}.comparison-row{grid-template-columns:104px 1fr}}
+@media(max-width:650px){.orbit-legend{top:112px;left:10px;right:10px;max-width:none;gap:5px 9px;padding:8px 10px}.orbit-legend>strong{flex-basis:100%}.orbit-legend label{font-size:13px}.orbit-legend .hazard-toggle{border-left:0;padding-left:0;flex-basis:100%}.orbit-legend p{font-size:13px}.size-comparison{padding:8px}.comparison-row{grid-template-columns:104px 1fr}}
 
 .explorer-shell:has(#search-results button) .orbit-legend,
 .explorer-shell:has(.object-panel.open) .orbit-legend{display:none}
+
+/* Keep compact Explorer labels readable and controls separated. */
+#search-results button,.object-panel button#back-all,.point-hover,#size-illustration span,.distance-graph p,.approach-list p,.discovery-data p,.all-sbdb-fields summary,.all-sbdb-fields strong,.accuracy-section #validation-report,.accuracy-section #validation-report table{font-size:13px!important;letter-spacing:0;text-transform:none}
