@@ -54,14 +54,39 @@
     $("sky-moon-info").textContent="Now · "+compass(moon.azimuth_deg)+" "+moon.azimuth_deg.toFixed(1)+"° azimuth · altitude "+moon.altitude_deg.toFixed(1)+"° — "+moonVisibility(moon.altitude_deg)+".";
     return moon;
   }
+  function currentTarget(){return city?.sky_path?.points?.[pathPointIndex]||city?.apophis||null;}
+  function renderSkyPath(){
+    if(!city)return;
+    const points=city.sky_path?.points||[],slider=$("sky-time-slider");
+    if(points.length){
+      slider.disabled=false;slider.max=String(points.length-1);
+      pathPointIndex=Math.max(0,Math.min(points.length-1,pathPointIndex));slider.value=String(pathPointIndex);
+      const target=currentTarget(),stamp=new Date(target.date_utc+" UTC"),mag=target.apparent_magnitude;
+      $("sky-time-label").textContent=stamp.toLocaleString(undefined,{timeZone:city.timezone,dateStyle:"medium",timeStyle:"short"})+" · "+city.name;
+      $("sky-brightness").textContent=mag==null?"Apparent V magnitude not reported by Horizons":"Apparent brightness: V "+mag.toFixed(1)+" mag (JPL Horizons)";
+      $("sky-visibility").textContent=target.altitude_deg<0?"Below the horizon — not visible from "+city.name+" at this time.":mag==null?"Above the horizon; brightness unavailable, so naked-eye visibility cannot be assessed.":mag<=6?"Above the horizon · V "+mag.toFixed(1)+"; potentially visible to the naked eye under dark, clear skies.":"Above the horizon · V "+mag.toFixed(1)+"; not visible to the naked eye.";
+      const x=i=>20+i/(points.length-1)*560,y=a=>140-(a+90)/180*130;
+      $("sky-path-line").setAttribute("d",points.map((p,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(p.altitude_deg).toFixed(1)).join(" "));
+      $("sky-path-point").setAttribute("cx",x(pathPointIndex));$("sky-path-point").setAttribute("cy",y(target.altitude_deg));
+      $("sky-path-caption").textContent="JPL Horizons · 30-minute samples · "+points.length+" points · source times UTC; labels shown in "+city.timezone+".";
+    }else{
+      slider.disabled=true;$("sky-time-label").textContent="Only the closest-approach snapshot is available for this city.";
+      const target=city.apophis,mag=target.apparent_magnitude;
+      $("sky-brightness").textContent=mag==null?"Apparent V magnitude not reported":"Apparent brightness: V "+mag.toFixed(1)+" mag (JPL Horizons)";
+      $("sky-visibility").textContent=target.altitude_deg<0?"Below the horizon — not visible from "+city.name+" at closest approach.":mag!=null&&mag>6?"Above the horizon but not visible to the naked eye at closest approach.":"Above the horizon at closest approach; visibility depends on sky conditions.";
+      $("sky-path-line").setAttribute("d","");$("sky-path-point").setAttribute("cx","300");$("sky-path-point").setAttribute("cy","75");
+    }
+  }
   function render() {
     if(!city)return;
     try{magneticDeclination=declinationAt(new Date(),observer.latitude,observer.longitude,observer.altitude_m);}
     catch(error){magneticDeclination=0;status("WMM2025 correction unavailable: "+error.message+". Magnetic heading cannot be corrected.");}
     if(!isCovered(locationDistanceKm)){setCompassAvailable(false);return;}
     setCompassAvailable(true);
-    $("sky-bearing").textContent=compass(city.apophis.azimuth_deg)+" · "+city.apophis.azimuth_deg.toFixed(1)+"° true";
-    $("sky-altitude").textContent="Altitude "+city.apophis.altitude_deg.toFixed(1)+"° · "+(city.apophis.altitude_deg<0?"below horizon":"above horizon")+" at closest approach";
+    const target=currentTarget()||city.apophis;
+    $("sky-bearing").textContent=compass(target.azimuth_deg)+" · "+target.azimuth_deg.toFixed(1)+"° true";
+    $("sky-altitude").textContent="Altitude "+target.altitude_deg.toFixed(1)+"° · "+(target.altitude_deg<0?"below horizon":"above horizon");
+    renderSkyPath();
     updateArrow();
   }
   function updateArrow() {
@@ -76,6 +101,7 @@
   }
   function selectCity(c,distance=0) {
     city=c;observer={latitude:c.latitude,longitude:c.longitude,altitude_m:c.altitude_m};locationDistanceKm=distance;
+    pathPointIndex=c.sky_path?.points?.length?Math.floor(c.sky_path.points.length/2):24;
     render();
     if(distance>200)status("The finder doesn't cover this location yet. The nearest reference city is "+c.name+", "+Math.round(distance)+" km away. No arrow is shown.");
     else status("Reference location: "+c.name+" · WMM2025 magnetic declination "+(magneticDeclination>=0?"+":"")+magneticDeclination.toFixed(1)+"°. Directions are corrected to true north.");
@@ -139,6 +165,7 @@
     }else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText("Apophis from "+city.name+": azimuth "+target.azimuth_deg.toFixed(1)+"°, altitude "+target.altitude_deg.toFixed(1)+"°, V "+(target.apparent_magnitude??"not reported")+". JPL Horizons.");}
     $("sky-share-status").textContent="Sky view shared or details copied.";
   });
+  $("sky-time-slider").addEventListener("input",event=>{pathPointIndex=Number(event.target.value);render();});
   $("sky-manual-heading").addEventListener("input",event=>{
     sensorActive=false;sensorHeading=null;manualHeading=Number(event.target.value);updateArrow();
   });
