@@ -14,7 +14,7 @@
 
 | Stage | Status | Completion requirement |
 |---|---|---|
-| 1. Proof | In progress — awaiting CI | Screenshot every page at 390px and 1280px with built data; capture a selected asteroid and loaded graph; fail on browser console errors; visibly mark the Explorer tab; Tests and Pages green. |
+| 1. Proof | Complete | Screenshot every page at 390px and 1280px with built data; capture a selected asteroid and loaded graph; fail on browser console errors; visibly mark the Explorer tab; Tests and Pages green. |
 | 2. Apophis from your sky | Planned | City/device location; observing time, direction, altitude, brightness and star path; calendar and share image; validate Kolkata, Delhi, London and Cape Town against Horizons. |
 | 3. Flyby replay | Planned | Earth, Moon, satellite ring and Apophis timeline; pre/post-encounter orbit from Horizons vectors; clearly state scale. |
 | 4. Asteroid pages | Planned | Shareable object URLs and side-by-side comparison; add available SsODNet properties, Gaia DR3 reflectance spectra and light curves; explicitly show unavailable data; verify reuse terms. |
@@ -45,3 +45,11 @@ Do not begin a later stage until the preceding stage is complete and its status 
 - The Analysis page displays an explicit pending state and does not draw fit lines unless diagnostics say `status: "completed"`.
 - Proof captures failed-request URLs and uploads whatever screenshots exist even if the proof step fails.
 - Browser tests cover both pending and completed diagnostic states. Stage 1 remains in progress until Tests and Pages both pass and Pages is deployed.
+
+
+### Stage 1 completion — 2027-01-01
+
+- Tests and Pages workflows passed on `6f5e399d83ca68b73d6772800ca32b7a2cfd63e0`.
+- Mobile smoke test, Analysis workbench, pending/completed diagnostics, Explorer interactions and lazy chunks passed.
+- Screenshot artifacts uploaded for mobile layout, complete page proof, Analysis and Explorer.
+- GitHub Pages artifact uploaded and deployment step succeeded.
