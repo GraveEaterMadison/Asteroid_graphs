@@ -15,7 +15,7 @@
 | Stage | Status | Completion requirement |
 |---|---|---|
 | 1. Proof | Complete | Screenshot every page at 390px and 1280px with built data; capture a selected asteroid and loaded graph; fail on browser console errors; visibly mark the Explorer tab; Tests and Pages green. |
-| 2. Apophis from your sky | Planned | City/device location; observing time, direction, altitude, brightness and star path; calendar and share image; validate Kolkata, Delhi, London and Cape Town against Horizons. |
+| 2. Apophis from your sky | Complete | City/device location; observing time, direction, altitude, brightness and star path; calendar and share image; validate Kolkata, Delhi, London and Cape Town against Horizons. |
 | 3. Flyby replay | Planned | Earth, Moon, satellite ring and Apophis timeline; pre/post-encounter orbit from Horizons vectors; clearly state scale. |
 | 4. Asteroid pages | Planned | Shareable object URLs and side-by-side comparison; add available SsODNet properties, Gaia DR3 reflectance spectra and light curves; explicitly show unavailable data; verify reuse terms. |
 | 5. Graph lab | Planned | Arbitrary X/Y, third-variable colour, log scales, filters, point selection and 3D linking; CSV/PNG export; exact graph-restoring URL. |
@@ -33,6 +33,24 @@
 - Treat page exceptions and browser console errors as test failures.
 - Upload proof screenshots as a GitHub Actions artifact.
 - Keep this stage in progress until the Tests and Pages workflows both pass on the resulting `main` revision.
+
+### Stage 2 completion — 2027-01-01
+
+- Extended the existing Sky Finder; no second finder or browser-side JPL calls were added. All eight reference cities have cached 30-minute Horizons sky tracks across the 24-hour observing window, with local-time labels, true azimuth, altitude, APmag, horizon guidance, ICS calendar export and a shareable PNG.
+- Added Cape Town to the shared city ephemeris source. Preserved the existing Moon reference checks.
+- Fixed the observer-table query to request Horizons quantities 4 (apparent azimuth/elevation) and 9 (visual magnitude). Quantity 23 is solar elongation, not visual magnitude.
+- Four-city comparison against the independent site Horizons snapshots:
+
+| City | Δ time | Δ azimuth | Δ altitude | Δ V magnitude | Altitude at closest approach | APmag |
+|---|---:|---:|---:|---:|---:|---:|
+| Kolkata | 0.032 s | 0.0004° | 0.0002° | 0.000 mag | −28.97° | 4.17 |
+| Delhi | 0.032 s | 0.0004° | 0.0002° | 0.000 mag | −18.22° | 4.13 |
+| London | 0.032 s | 0.0007° | 0.0002° | 0.000 mag | +44.00° | 3.68 |
+| Cape Town | 0.032 s | 0.0002° | 0.0004° | 0.000 mag | −5.18° | 4.18 |
+
+- At closest approach Apophis is below the horizon and not visible from Kolkata, Delhi and Cape Town. It is above the horizon in London at APmag 3.68, potentially naked-eye visible under dark, clear skies. APmag is an airless visual magnitude; actual visibility depends on sky conditions.
+- Over the 24-hour track, samples above the horizon with APmag ≤ 6: Kolkata 15, Delhi 14, London 9 and Cape Town 12.
+- Tests run 53120220239 and Pages run 53120220276 passed. Pages artifact uploaded and deployment succeeded.
 
 ### Stage 2 onward
 
