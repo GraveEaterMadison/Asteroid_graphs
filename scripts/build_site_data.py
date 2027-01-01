@@ -357,7 +357,7 @@ def build_data(cache_dir: Path, *, now=None):
             "COORD_TYPE": "GEODETIC",
             "SITE_COORD": f'"{city["longitude"]},{city["latitude"]},{city["altitude_m"] / 1000}"',
             "TLIST": f"'{apophis_approach['date_utc'].replace('T', ' ').replace('Z', '')}'",
-            "TLIST_TYPE": "CAL", "TIME_TYPE": "UT", "QUANTITIES": "'4,20,23'",
+            "TLIST_TYPE": "CAL", "TIME_TYPE": "UT", "QUANTITIES": "'4,9'",
             "ANG_FORMAT": "DEG", "CSV_FORMAT": "YES", "TIME_DIGITS": "SECONDS"
         }
         observer, fetched = fetch_cached_json(HORIZONS_URL, observer_params, cache_dir, now=now)
