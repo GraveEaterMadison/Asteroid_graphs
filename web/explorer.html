@@ -12,7 +12,7 @@
 <main class="explorer-shell">
 <div id="orbit-view" aria-label="Interactive three-dimensional solar system"><div class="orbit-loading">Preparing orbital positions…</div></div>
 
-<div id="search-panel" class="hud hud-search"><label for="object-search">FIND OBJECT</label><input id="object-search" type="search" placeholder="Name or designation" autocomplete="off"><div id="search-results" role="listbox"></div></div>
+<div id="search-panel" class="hud hud-search"><label for="object-search">Find object</label><input id="object-search" type="search" placeholder="Name or designation" autocomplete="off"><div id="search-results" role="listbox"></div></div>
 <aside id="orbit-legend" class="orbit-legend" aria-label="Orbit class and hazard visibility">
  <strong>Orbit class</strong>
  <label><input type="checkbox" data-orbit-class="Atira" checked><i class="legend-dot atira"></i>Atira</label>
@@ -22,11 +22,11 @@
  <label class="hazard-toggle"><input id="show-hazards" type="checkbox" checked>Mark potentially hazardous asteroids</label>
  <p>Point sizes use a logarithmic diameter scale, not physical scale. Hollow points are estimated from H using assumed albedo 0.14.</p>
 </aside>
-<div id="time-panel" class="hud hud-time"><label for="epoch-slider">TIME</label><input id="epoch-slider" type="range" min="-365" max="365" value="0"><output id="epoch-label">Catalogue epoch</output></div>
-<div class="hud hud-help"><span>DRAG TO ROTATE · WHEEL / PINCH TO ZOOM · SELECT AN ASTEROID</span><button id="reset-view-desktop" type="button">Reset view</button></div>
+<div id="time-panel" class="hud hud-time"><label for="epoch-slider">Time</label><input id="epoch-slider" type="range" min="-365" max="365" value="0"><output id="epoch-label">Catalogue epoch</output></div>
+<div class="hud hud-help"><span>Drag to rotate · wheel / pinch to zoom · select an asteroid</span><button id="reset-view-desktop" type="button">Reset view</button></div>
 <aside id="object-panel" class="object-panel" aria-live="polite" aria-label="Asteroid details">
 <button id="panel-close" type="button" aria-label="Close object panel">×</button>
-<p class="eyebrow">OBJECT INSPECTOR</p><h1 id="object-name">Select an asteroid</h1><p id="object-class">Click a point or search by name.</p>
+<p class="eyebrow">Object inspector</p><h1 id="object-name">Select an asteroid</h1><p id="object-class">Click a point or search by name.</p>
 <button id="back-all" type="button">Back to all</button>
 <div class="object-metrics">
 <div><span>Distance from Sun</span><strong id="sun-distance">not measured</strong></div><div><span>Distance from Earth</span><strong id="earth-distance">not measured</strong></div><div><span>Heliocentric speed</span><strong id="heliocentric-speed">not measured</strong></div><div><span>Diameter</span><strong id="object-size">not measured</strong></div><div><span>Absolute magnitude H</span><strong id="object-h">not measured</strong></div>
