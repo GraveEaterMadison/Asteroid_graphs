@@ -35,14 +35,15 @@ def _parse_rows(result,city):
   if "Azi_(a-app)" in line and "Elev_(a-app)" in line),None)
  if not header_line: raise RuntimeError(f"Horizons azimuth/elevation headers missing for {city['name']}")
  headers=[v.strip() for v in next(csv.reader([header_line],skipinitialspace=True))]
- try: az_i,alt_i,mag_i=headers.index("Azi_(a-app)"),headers.index("Elev_(a-app)"),headers.index("APmag")
+ try: az_i,alt_i=headers.index("Azi_(a-app)"),headers.index("Elev_(a-app)")
  except ValueError as error: raise RuntimeError(f"Horizons columns not recognized for {city['name']}: {headers}") from error
+ mag_i=headers.index("APmag") if "APmag" in headers else None
  block=result.split("$$SOE",1)[1].split("$$EOE",1)[0].strip()
  parsed=[]
  for row in csv.reader(io.StringIO(block),skipinitialspace=True):
   try:
    az,alt=float(row[az_i]),float(row[alt_i])
-   mag=float(row[mag_i]) if row[mag_i].strip() not in {"","n.a.","--"} else None
+   mag=float(row[mag_i]) if mag_i is not None and row[mag_i].strip() not in {"","n.a.","--"} else None
    if 0<=az<360 and -90<=alt<=90:
     parsed.append({"date_utc":row[0].strip(),"azimuth_deg":az,"altitude_deg":alt,"apparent_magnitude":mag})
   except (ValueError,IndexError): continue
