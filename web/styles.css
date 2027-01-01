@@ -264,3 +264,7 @@ body{font-size:16px}
 .sky-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:18px}
 .sky-actions .status-text{margin-left:0}
 @media(max-width:600px){.sky-actions{gap:12px}.sky-time-control p{font-size:12px}}
+
+.sky-path-axis{display:flex;justify-content:space-between;gap:4px;font-size:10px;color:var(--muted);margin-top:-5px}
+.sky-path-axis span{text-align:center}
+@media(max-width:600px){.sky-path-axis{font-size:8px}}
